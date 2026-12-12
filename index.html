@@ -132,6 +132,21 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 #chatInputWrap{position:absolute;left:20px;bottom:20px;width:min(420px,42vw);display:none;z-index:8}
 #chatInput{width:100%;box-sizing:border-box;background:rgba(0,0,0,.82);border:1px solid rgba(74,144,255,.65);border-radius:4px;color:#fff;font-family:monospace;font-size:14px;padding:8px 10px;outline:none;box-shadow:0 0 12px rgba(74,144,255,.25)}
 #chatInput:focus{border-color:#6cf}
+.menuToggle.clickable{cursor:pointer;transition:border-color .15s,background .15s}
+.menuToggle.clickable:hover{border-color:#ffd97a;background:rgba(40,30,10,.9)}
+.logBadge{font-size:18px;margin-left:14px}
+#updateLogOverlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;background:rgba(0,0,0,.92);z-index:24;font-family:monospace;color:#fff;text-align:left}
+#updateLogPanel{width:min(640px,90vw);max-height:76vh;overflow-y:auto;background:rgba(10,12,16,.96);border:1px solid rgba(255,217,122,.35);border-radius:8px;padding:24px 28px;box-shadow:0 0 40px rgba(0,0,0,.8)}
+#updateLogPanel h2{font-size:26px;letter-spacing:6px;margin:0 0 18px;color:#ffd97a;text-shadow:0 0 16px rgba(255,217,122,.5);text-align:center}
+.updateEntry{margin:0 0 20px}
+.updateEntry:last-child{margin-bottom:0}
+.updateEntry .ver{color:#ffd97a;font-weight:700;letter-spacing:2px;font-size:14px}
+.updateEntry .date{color:#777;font-size:11px;margin-left:10px;letter-spacing:1px}
+.updateEntry .title{color:#cfc;font-size:13px;margin:6px 0 5px;letter-spacing:1px}
+.updateEntry ul{margin:0;padding-left:20px;color:#bbb;font-size:12px;line-height:1.65}
+.updateEntry li{margin:2px 0}
+#updateLogClose{margin:20px auto 0;display:block;padding:8px 26px;background:transparent;color:#aaa;border:1px solid rgba(255,255,255,.3);border-radius:4px;font-family:monospace;font-size:14px;letter-spacing:2px;cursor:pointer}
+#updateLogClose:hover{color:#fff;border-color:#fff}
 </style>
 </head>
 <body>
@@ -176,6 +191,10 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 <option value="en">English</option>
 <option value="pt">Português</option>
 </select>
+</div>
+<div class="menuToggle clickable" id="updateLogBox">
+<div><div class="label" data-i18n="updateLog">UPDATE LOG</div><div class="sub" data-i18n="updateLogSub">What's new in the woods</div></div>
+<div class="logBadge">📜</div>
 </div>
 <div class="menuToggle" id="bushesBox">
 <div><div class="label" data-i18n="bushes">BUSHES</div><div class="sub" data-i18n="bushesSub">Decoration only · keeps trees</div></div>
@@ -275,6 +294,14 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 <p class="retry" data-i18n="clickRespawn">Click or press R to respawn</p>
 </div>
 
+<div id="updateLogOverlay">
+<div id="updateLogPanel">
+<h2 data-i18n="updateLogTitle">UPDATE LOG</h2>
+<div id="updateLogList"></div>
+<button id="updateLogClose" data-i18n="close">CLOSE</button>
+</div>
+</div>
+
 <div id="debugPasswordModal">
 <h3 id="dpModalTitle">🔒 DEBUG ACCESS</h3>
 <p id="dpModalSub">Enter password to unlock</p>
@@ -336,6 +363,7 @@ var debugMode = false;
 var debugBrightness = 1.0;
 var shopOpen = false;
 var chatOpen = false;
+var updateLogOpen = false;
 var gameState = null;
 
 // ============================================================
@@ -374,6 +402,7 @@ const TRANSLATIONS = {
     wrongPw: 'Wrong password', verified: 'Verified', enterPw: 'Enter a password',
     light: 'LIGHT', gunLabel: 'GUN', pts: 'pts', owned: 'OWNED',
     chatPlaceholder: 'Press Enter to send, Esc to cancel',
+    updateLog: 'UPDATE LOG', updateLogSub: "What's new in the woods", updateLogTitle: 'UPDATE LOG',
   },
   pt: {
     title: '🌲 SOBREVIVA ÀS MATAS 🌲', clickToStart: 'Clique em qualquer lugar para começar',
@@ -407,6 +436,7 @@ const TRANSLATIONS = {
     wrongPw: 'Senha incorreta', verified: 'Verificado', enterPw: 'Digite uma senha',
     light: 'LUZ', gunLabel: 'ARMA', pts: 'pts', owned: 'ADQUIRIDO',
     chatPlaceholder: 'Enter para enviar, Esc para cancelar',
+    updateLog: 'REGISTRO DE ATUALIZAÇÕES', updateLogSub: 'Novidades na floresta', updateLogTitle: 'REGISTRO DE ATUALIZAÇÕES',
   }
 };
 
@@ -1712,6 +1742,7 @@ function applyRenderDistance(newDist) {
       currentLang = e.target.value;
       try { localStorage.setItem('lang', currentLang); } catch (err) {}
       applyTranslations();
+      try { renderUpdateLog(); } catch (err) {}
       try { updateShopUI(); } catch (err) {}
     });
   }
@@ -2121,12 +2152,164 @@ chatInput.addEventListener('keydown', (e) => {
 chatInput.addEventListener('keyup', (e) => e.stopPropagation());
 
 addEventListener('keydown', (e) => {
-  if (chatOpen) return;
+  if (chatOpen || updateLogOpen) return;
   if ((e.key === 't' || e.key === 'T') && controls.isLocked && !shopOpen && !playerDead) {
     e.preventDefault();
     openChat();
   }
 });
+
+// ============================================================
+// UPDATE LOG
+// ============================================================
+const UPDATE_LOG = [
+  {
+    version: 'v1.4', date: '2026-12-12',
+    title: { en: 'Bush performance', pt: 'Desempenho dos arbustos' },
+    items: {
+      en: [
+        'Bushes use a much lighter model (135k → 29k triangles each).',
+        'Leaf transparency no longer causes heavy overdraw.',
+        'Bushes are now culled by distance and view, so only nearby ones render.'
+      ],
+      pt: [
+        'Arbustos usam um modelo muito mais leve (135 mil → 29 mil triângulos cada).',
+        'A transparência das folhas não causa mais sobrecarga pesada.',
+        'Arbustos agora são ocultados por distância e visão; só os próximos são renderizados.'
+      ]
+    }
+  },
+  {
+    version: 'v1.3', date: '2026-12-12',
+    title: { en: 'Weapon model', pt: 'Modelo da arma' },
+    items: {
+      en: ['The pistol viewmodel is now the Beretta.'],
+      pt: ['O modelo da pistola agora é a Beretta.']
+    }
+  },
+  {
+    version: 'v1.2', date: '2026-12-12',
+    title: { en: 'Blood Hour balance', pt: 'Equilíbrio da Hora de Sangue' },
+    items: {
+      en: [
+        'Blood Hour now has a 3-night cooldown and cannot happen on consecutive nights.',
+        'When eligible, the trigger chance is still 20%.',
+        'Debug force-arm/trigger still overrides the cooldown.'
+      ],
+      pt: [
+        'A Hora de Sangue agora tem recarga de 3 noites e não pode acontecer em noites seguidas.',
+        'Quando disponível, a chance de ativar continua em 20%.',
+        'Os comandos de debug para forçar ainda ignoram a recarga.'
+      ]
+    }
+  },
+  {
+    version: 'v1.1', date: '2026-12-12',
+    title: { en: 'Multiplayer chat', pt: 'Chat multijogador' },
+    items: {
+      en: [
+        'Press T to chat, Enter to send, Esc to cancel.',
+        'Messages show the sender name and colour.',
+        'Messages are sanitized, capped at 200 characters, and rate-limited.'
+      ],
+      pt: [
+        'Pressione T para conversar, Enter para enviar, Esc para cancelar.',
+        'As mensagens mostram o nome e a cor de quem enviou.',
+        'Mensagens são sanitizadas, limitadas a 200 caracteres e têm anti-spam.'
+      ]
+    }
+  },
+  {
+    version: 'v1.0', date: '2026-09-30',
+    title: { en: 'Initial release', pt: 'Lançamento inicial' },
+    items: {
+      en: [
+        'Multiplayer horror: survive the woods and the Rake.',
+        'Day/night cycle, Blood Hour, shop, pistol, flashlight and stamina.',
+        'Username, colour, render distance, shadows, bushes and low-detail options.'
+      ],
+      pt: [
+        'Terror multijogador: sobreviva às matas e ao Rake.',
+        'Ciclo dia/noite, Hora de Sangue, loja, pistola, lanterna e estamina.',
+        'Opções de nome, cor, distância de renderização, sombras, arbustos e baixo detalhe.'
+      ]
+    }
+  }
+];
+
+function renderUpdateLog() {
+  const list = document.getElementById('updateLogList');
+  if (!list) return;
+  list.textContent = '';
+  for (const entry of UPDATE_LOG) {
+    const wrap = document.createElement('div');
+    wrap.className = 'updateEntry';
+
+    const head = document.createElement('div');
+    const ver = document.createElement('span');
+    ver.className = 'ver';
+    ver.textContent = entry.version;
+    const date = document.createElement('span');
+    date.className = 'date';
+    date.textContent = entry.date;
+    head.appendChild(ver);
+    head.appendChild(date);
+
+    const title = document.createElement('div');
+    title.className = 'title';
+    title.textContent = entry.title[currentLang] || entry.title.en;
+
+    const ul = document.createElement('ul');
+    const items = entry.items[currentLang] || entry.items.en;
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      ul.appendChild(li);
+    }
+
+    wrap.appendChild(head);
+    wrap.appendChild(title);
+    wrap.appendChild(ul);
+    list.appendChild(wrap);
+  }
+}
+
+function openUpdateLog() {
+  updateLogOpen = true;
+  renderUpdateLog();
+  const overlay = document.getElementById('updateLogOverlay');
+  if (overlay) overlay.style.display = 'flex';
+}
+
+function closeUpdateLog() {
+  updateLogOpen = false;
+  const overlay = document.getElementById('updateLogOverlay');
+  if (overlay) overlay.style.display = 'none';
+}
+
+(function setupUpdateLog() {
+  const box = document.getElementById('updateLogBox');
+  const overlay = document.getElementById('updateLogOverlay');
+  const close = document.getElementById('updateLogClose');
+  if (box) {
+    box.addEventListener('click', (e) => { e.stopPropagation(); openUpdateLog(); });
+    box.addEventListener('mousedown', (e) => e.stopPropagation());
+    box.addEventListener('touchstart', (e) => { e.stopPropagation(); openUpdateLog(); });
+  }
+  if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeUpdateLog(); });
+  if (overlay) {
+    overlay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target === overlay) closeUpdateLog();
+    });
+    overlay.addEventListener('mousedown', (e) => e.stopPropagation());
+    overlay.addEventListener('touchstart', (e) => e.stopPropagation());
+  }
+  addEventListener('keydown', (e) => {
+    if (updateLogOpen && e.key === 'Escape') closeUpdateLog();
+  });
+  renderUpdateLog();
+})();
 
 applyShadowQuality();
 updateShopUI();
@@ -2164,7 +2347,7 @@ controls.addEventListener('unlock', () => {
   flashlightTarget.position.set(0, 0, -1);
   if (playerDead) return;
   if (shopOpen) return;
-  if (chatOpen) return;
+  if (chatOpen || updateLogOpen) return;
   if (debugMode) clickHint.style.display = 'flex';
   else instructions.style.display = 'flex';
 });
@@ -2178,7 +2361,7 @@ addEventListener('mousedown', e => {
 
 const keys = { w: false, a: false, s: false, d: false, ' ': false, shift: false };
 addEventListener('keydown', e => {
-  if (chatOpen) return;
+  if (chatOpen || updateLogOpen) return;
   const k = e.key.toLowerCase();
   if (k in keys) keys[k] = true;
   if (e.key === ' ') keys[' '] = true;
@@ -2208,7 +2391,7 @@ function sendDebugAction(action, extra) {
 
 addEventListener('keydown', e => {
   if (debugPasswordOpen) return;
-  if (chatOpen) return;
+  if (chatOpen || updateLogOpen) return;
   const onMenu = instructions.style.display !== 'none' && !playerDead && !shopOpen;
 
   if (!gunUnlocked && onMenu) {
