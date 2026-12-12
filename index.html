@@ -1413,6 +1413,17 @@ if (LOW_DETAIL) {
 // BUSHES
 // ============================================================
 const BUSHES = [];
+const bushChunks = [];
+for (let cx = 0; cx < CHUNK_GRID; cx++) {
+  bushChunks[cx] = [];
+  for (let cz = 0; cz < CHUNK_GRID; cz++) {
+    bushChunks[cx][cz] = {
+      instMeshes: [],
+      centerX: -MAP_HALF + (cx + 0.5) * CHUNK_SIZE,
+      centerZ: -MAP_HALF + (cz + 0.5) * CHUNK_SIZE
+    };
+  }
+}
 if (LOW_DETAIL) {
   console.log('🌿 Bushes skipped (low detail)');
 } else if (!BUSHES_ENABLED) {
@@ -1443,37 +1454,66 @@ if (LOW_DETAIL) {
     const baseScale = BUSH_TARGET_HEIGHT / rawSize.y;
     const rawMinY = rawBox.min.y;
     const subMeshes = [];
-    template.traverse(o => { if (o.isMesh) subMeshes.push({ geometry: o.geometry, material: o.material, localMatrix: o.matrixWorld.clone() }); });
-    const placements = [];
+    template.traverse(o => {
+      if (!o.isMesh) return;
+      // Foliage ships as alpha-BLEND double-sided geometry, which forces
+      // per-frame sorting and heavy overdraw (the main cause of lag).
+      // Alpha-test cutout is single-pass and depth-writes, so it looks
+      // nearly identical while being dramatically cheaper.
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        if (mat.map) {
+          mat.transparent = false;
+          mat.alphaTest = 0.4;
+          mat.depthWrite = true;
+        }
+        mat.needsUpdate = true;
+      }
+      subMeshes.push({ geometry: o.geometry, material: o.material, localMatrix: o.matrixWorld.clone() });
+    });
+    const chunkPlacements = [];
+    for (let cx = 0; cx < CHUNK_GRID; cx++) {
+      chunkPlacements[cx] = [];
+      for (let cz = 0; cz < CHUNK_GRID; cz++) chunkPlacements[cx][cz] = [];
+    }
     for (let i = 0; i < BUSH_COUNT; i++) {
       const pos = tryPlaceBush(); if (!pos) continue;
       const sizeMul = 1 + (Math.random() * 2 - 1) * BUSH_HEIGHT_VARIANCE;
       const scale = baseScale * sizeMul;
       const rotY = Math.random() * Math.PI * 2;
       const yPos = -rawMinY * scale;
-      placements.push({ x: pos.x, y: yPos, z: pos.z, scale, rotY });
+      const cx = chunkIndexForCoord(pos.x), cz = chunkIndexForCoord(pos.z);
+      chunkPlacements[cx][cz].push({ x: pos.x, y: yPos, z: pos.z, scale, rotY });
       BUSHES.push({ x: pos.x, z: pos.z });
     }
     const dummy = new THREE.Object3D();
     const tmpMat = new THREE.Matrix4();
-    for (const sm of subMeshes) {
-      const inst = new THREE.InstancedMesh(sm.geometry, sm.material, placements.length);
-      inst.castShadow = false; inst.receiveShadow = false;
-      inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-      inst.frustumCulled = false;
-      for (let i = 0; i < placements.length; i++) {
-        const p = placements[i];
-        dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0, p.rotY, 0);
-        dummy.scale.setScalar(p.scale);
-        dummy.updateMatrix();
-        tmpMat.multiplyMatrices(dummy.matrix, sm.localMatrix);
-        inst.setMatrixAt(i, tmpMat);
+    for (let cx = 0; cx < CHUNK_GRID; cx++) {
+      for (let cz = 0; cz < CHUNK_GRID; cz++) {
+        const placements = chunkPlacements[cx][cz];
+        if (placements.length === 0) continue;
+        for (const sm of subMeshes) {
+          const inst = new THREE.InstancedMesh(sm.geometry, sm.material, placements.length);
+          inst.castShadow = false; inst.receiveShadow = false;
+          inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          inst.frustumCulled = false;
+          for (let i = 0; i < placements.length; i++) {
+            const p = placements[i];
+            dummy.position.set(p.x, p.y, p.z);
+            dummy.rotation.set(0, p.rotY, 0);
+            dummy.scale.setScalar(p.scale);
+            dummy.updateMatrix();
+            tmpMat.multiplyMatrices(dummy.matrix, sm.localMatrix);
+            inst.setMatrixAt(i, tmpMat);
+          }
+          inst.instanceMatrix.needsUpdate = true;
+          bushChunks[cx][cz].instMeshes.push(inst);
+          scene.add(inst);
+        }
       }
-      inst.instanceMatrix.needsUpdate = true;
-      scene.add(inst);
     }
-    console.log(`Planted ${placements.length} bushes`);
+    console.log(`Planted ${BUSHES.length} bushes (${subMeshes.length} meshes each)`);
   }, undefined, () => {});
 }
 
@@ -1483,6 +1523,8 @@ if (LOW_DETAIL) {
 let cullFrameCounter = 0;
 let TREE_VIEW_DIST_SQ = TREE_VIEW_DIST * TREE_VIEW_DIST;
 let TREE_SHADOW_DIST_SQ = TREE_SHADOW_DIST * TREE_SHADOW_DIST;
+let BUSH_VIEW_DIST = Math.min(TREE_VIEW_DIST, 45);
+let BUSH_VIEW_DIST_SQ = BUSH_VIEW_DIST * BUSH_VIEW_DIST;
 const _cullFrustum = new THREE.Frustum();
 const _cullProjMatrix = new THREE.Matrix4();
 const _cullSphere = new THREE.Sphere(new THREE.Vector3(), 0);
@@ -1512,6 +1554,23 @@ function cullScenery() {
         m.visible = inFrustum;
         m.castShadow = castsShadow && inFrustum;
       }
+    }
+  }
+  // Bushes: distance + frustum culling per chunk. Decorative only, so they
+  // can disappear sooner than trees without being noticed.
+  for (let cx = 0; cx < CHUNK_GRID; cx++) {
+    for (let cz = 0; cz < CHUNK_GRID; cz++) {
+      const chunk = bushChunks[cx][cz];
+      if (!chunk || chunk.instMeshes.length === 0) continue;
+      const dx = chunk.centerX - px, dz = chunk.centerZ - pz;
+      if (dx * dx + dz * dz >= BUSH_VIEW_DIST_SQ) {
+        for (const m of chunk.instMeshes) m.visible = false;
+        continue;
+      }
+      _cullSphere.center.set(chunk.centerX, 0.7, chunk.centerZ);
+      _cullSphere.radius = CHUNK_BOUND_RADIUS;
+      const inFrustum = _cullFrustum.intersectsSphere(_cullSphere);
+      for (const m of chunk.instMeshes) m.visible = inFrustum;
     }
   }
 }
@@ -1593,6 +1652,8 @@ new THREE.GLTFLoader().load(CAVE_PATH, (gltf) => {
 function applyRenderDistance(newDist) {
   TREE_VIEW_DIST = newDist;
   TREE_VIEW_DIST_SQ = newDist * newDist;
+  BUSH_VIEW_DIST = Math.min(newDist, 45);
+  BUSH_VIEW_DIST_SQ = BUSH_VIEW_DIST * BUSH_VIEW_DIST;
   TREE_SHADOW_DIST = Math.max(18, Math.min(40, newDist * 0.55));
   TREE_SHADOW_DIST_SQ = TREE_SHADOW_DIST * TREE_SHADOW_DIST;
   camera.far = newDist + 30;
