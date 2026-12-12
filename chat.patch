@@ -1,0 +1,233 @@
+--- a/index.html
++++ b/index.html
+@@ -125,6 +125,13 @@
+ #debugPasswordSubmit,#debugPasswordCancel{padding:8px 24px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#aaa;border-radius:4px;font-family:monospace;font-size:13px;letter-spacing:2px;cursor:pointer}
+ #debugPasswordSubmit:hover{border-color:#0f0;color:#0f0}
+ #debugPasswordCancel:hover{border-color:#f55;color:#f55}
++#chatLog{position:absolute;left:20px;bottom:64px;width:min(420px,42vw);display:flex;flex-direction:column;gap:4px;z-index:7;pointer-events:none;font-family:monospace;font-size:13px}
++.chatMsg{background:rgba(0,0,0,.6);border-left:3px solid #4a90ff;padding:4px 8px;border-radius:3px;color:#e6e6e6;word-wrap:break-word;text-shadow:1px 1px #000;animation:chatIn .12s ease-out;transition:opacity .5s}
++.chatMsg .who{font-weight:700;margin-right:6px}
++@keyframes chatIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
++#chatInputWrap{position:absolute;left:20px;bottom:20px;width:min(420px,42vw);display:none;z-index:8}
++#chatInput{width:100%;box-sizing:border-box;background:rgba(0,0,0,.82);border:1px solid rgba(74,144,255,.65);border-radius:4px;color:#fff;font-family:monospace;font-size:14px;padding:8px 10px;outline:none;box-shadow:0 0 12px rgba(74,144,255,.25)}
++#chatInput:focus{border-color:#6cf}
+ </style>
+ </head>
+ <body>
+@@ -137,6 +144,8 @@
+ <div id="enragedBanner"></div>
+ <div id="runForYourLifeBanner" data-i18n="runForYourLife">RUN FOR YOUR LIFE</div>
+ <div id="mpStatus">👥 1</div>
++<div id="chatLog"></div>
++<div id="chatInputWrap"><input id="chatInput" type="text" maxlength="200" autocomplete="off" spellcheck="false"></div>
+ 
+ <div id="instructions">
+ <h1 data-i18n="title">🌲 SURVIVE THE WOODS 🌲</h1>
+@@ -326,6 +335,7 @@
+ var debugMode = false;
+ var debugBrightness = 1.0;
+ var shopOpen = false;
++var chatOpen = false;
+ var gameState = null;
+ 
+ // ============================================================
+@@ -334,7 +344,7 @@
+ const TRANSLATIONS = {
+   en: {
+     title: '🌲 SURVIVE THE WOODS 🌲', clickToStart: 'Click anywhere to start',
+-    controls: 'WASD: Move | Shift: Sprint | Mouse: Look | ESC: Pause',
++    controls: 'WASD: Move | Shift: Sprint | Mouse: Look | T: Chat | ESC: Pause',
+     survive: 'Survive the night.', renderDist: 'RENDER DISTANCE',
+     fast: '15 (fast)', pretty: '90 (pretty)',
+     realShadows: 'REALISTIC SHADOWS', realShadowsSub: 'Sun shadows + HD flashlight · lower FPS',
+@@ -363,10 +373,11 @@
+     submit: 'SUBMIT', cancel: 'CANCEL', checking: 'Checking…',
+     wrongPw: 'Wrong password', verified: 'Verified', enterPw: 'Enter a password',
+     light: 'LIGHT', gunLabel: 'GUN', pts: 'pts', owned: 'OWNED',
++    chatPlaceholder: 'Press Enter to send, Esc to cancel',
+   },
+   pt: {
+     title: '🌲 SOBREVIVA ÀS MATAS 🌲', clickToStart: 'Clique em qualquer lugar para começar',
+-    controls: 'WASD: Mover | Shift: Correr | Mouse: Olhar | ESC: Pausar',
++    controls: 'WASD: Mover | Shift: Correr | Mouse: Olhar | T: Chat | ESC: Pausar',
+     survive: 'Sobreviva à noite.', renderDist: 'DISTÂNCIA DE RENDERIZAÇÃO',
+     fast: '15 (rápido)', pretty: '90 (bonito)',
+     realShadows: 'SOMBRAS REALISTAS', realShadowsSub: 'Sombras do sol + lanterna HD · FPS menor',
+@@ -395,6 +406,7 @@
+     submit: 'ENVIAR', cancel: 'CANCELAR', checking: 'Verificando…',
+     wrongPw: 'Senha incorreta', verified: 'Verificado', enterPw: 'Digite uma senha',
+     light: 'LUZ', gunLabel: 'ARMA', pts: 'pts', owned: 'ADQUIRIDO',
++    chatPlaceholder: 'Enter para enviar, Esc para cancelar',
+   }
+ };
+ 
+@@ -418,6 +430,7 @@
+   const ms = document.getElementById('dpModalSub'); if (ms) ms.textContent = t('enterPassword');
+   const sub = document.getElementById('debugPasswordSubmit'); if (sub) sub.textContent = t('submit');
+   const can = document.getElementById('debugPasswordCancel'); if (can) can.textContent = t('cancel');
++  const ci = document.getElementById('chatInput'); if (ci) ci.placeholder = t('chatPlaceholder');
+ }
+ 
+ // ============================================================
+@@ -893,6 +906,12 @@
+     if (id) removeRemotePlayer(id);
+   });
+ 
++  // ---- CHAT ----
++  socket.on('chat-message', (d) => {
++    if (!d || typeof d.text !== 'string' || !d.text) return;
++    addChatMessage(d.name, d.text, d.color, d.id === mySocketId);
++  });
++
+   // ---- SHOP ----
+   socket.on('shop-updated', (d) => {
+     if (d.gunUnlocked !== undefined) gunUnlocked = d.gunUnlocked;
+@@ -1973,6 +1992,80 @@
+ const rakeHpWrap = document.getElementById('rakeHpWrap');
+ const rakeHpBar = document.getElementById('rakeHpBar');
+ const rakeHpLabel = document.getElementById('rakeHpLabel');
++const chatLog = document.getElementById('chatLog');
++const chatInputWrap = document.getElementById('chatInputWrap');
++const chatInput = document.getElementById('chatInput');
++
++// ============================================================
++// CHAT
++// ============================================================
++const CHAT_MAX_MESSAGES = 8;
++const CHAT_LIFETIME_MS = 15000;
++
++function safeChatColor(color) {
++  return (typeof color === 'string' && /^#[0-9a-f]{3,8}$/i.test(color)) ? color : '#6cf';
++}
++
++function addChatMessage(name, text, color, isMe) {
++  if (!chatLog) return;
++  const el = document.createElement('div');
++  el.className = 'chatMsg';
++  const who = document.createElement('span');
++  who.className = 'who';
++  const c = safeChatColor(color);
++  who.textContent = (name || 'Survivor') + ':';
++  who.style.color = c;
++  el.style.borderLeftColor = c;
++  const body = document.createElement('span');
++  body.textContent = text;
++  el.appendChild(who);
++  el.appendChild(body);
++  if (isMe) el.style.opacity = '1';
++  chatLog.appendChild(el);
++  while (chatLog.children.length > CHAT_MAX_MESSAGES) chatLog.removeChild(chatLog.firstChild);
++  setTimeout(() => {
++    el.style.opacity = '0';
++    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 600);
++  }, CHAT_LIFETIME_MS);
++}
++
++function openChat() {
++  if (chatOpen || playerDead || shopOpen) return;
++  chatOpen = true;
++  chatInput.value = '';
++  chatInputWrap.style.display = 'block';
++  if (controls.isLocked) controls.unlock();
++  setTimeout(() => { try { chatInput.focus(); } catch (e) {} }, 0);
++}
++
++function closeChat(send) {
++  if (!chatOpen) return;
++  const text = chatInput.value.replace(/\s+/g, ' ').trim().slice(0, 200);
++  chatOpen = false;
++  chatInputWrap.style.display = 'none';
++  chatInput.value = '';
++  if (send && text && socket && socket.connected) {
++    socket.emit('chat-message', { text });
++  }
++  if (!playerDead && !shopOpen) {
++    try { controls.lock(); } catch (e) {}
++  }
++}
++
++chatInput.addEventListener('keydown', (e) => {
++  e.stopPropagation();
++  if (e.key === 'Enter') { e.preventDefault(); closeChat(true); }
++  else if (e.key === 'Escape') { e.preventDefault(); closeChat(false); }
++});
++chatInput.addEventListener('keyup', (e) => e.stopPropagation());
++
++addEventListener('keydown', (e) => {
++  if (chatOpen) return;
++  if ((e.key === 't' || e.key === 'T') && controls.isLocked && !shopOpen && !playerDead) {
++    e.preventDefault();
++    openChat();
++  }
++});
+ 
+ applyShadowQuality();
+ updateShopUI();
+@@ -2010,6 +2103,7 @@
+   flashlightTarget.position.set(0, 0, -1);
+   if (playerDead) return;
+   if (shopOpen) return;
++  if (chatOpen) return;
+   if (debugMode) clickHint.style.display = 'flex';
+   else instructions.style.display = 'flex';
+ });
+@@ -2023,6 +2117,7 @@
+ 
+ const keys = { w: false, a: false, s: false, d: false, ' ': false, shift: false };
+ addEventListener('keydown', e => {
++  if (chatOpen) return;
+   const k = e.key.toLowerCase();
+   if (k in keys) keys[k] = true;
+   if (e.key === ' ') keys[' '] = true;
+@@ -2052,6 +2147,7 @@
+ 
+ addEventListener('keydown', e => {
+   if (debugPasswordOpen) return;
++  if (chatOpen) return;
+   const onMenu = instructions.style.display !== 'none' && !playerDead && !shopOpen;
+ 
+   if (!gunUnlocked && onMenu) {
+--- a/server.js
++++ b/server.js
+@@ -1019,7 +1019,8 @@
+     rx: 0,
+     hp: PLAYER_MAX_HP,
+     dead: false,
+-    equipped: 'none'
++    equipped: 'none',
++    lastChatAt: 0
+   };
+   players[socket.id] = p;
+ 
+@@ -1056,6 +1057,31 @@
+     });
+   });
+ 
++  /* ---- chat ---- */
++  socket.on('chat-message', (data) => {
++    const me = players[socket.id];
++    if (!me || !data || typeof data.text !== 'string') return;
++
++    const now = Date.now();
++    if (now - me.lastChatAt < 400) return; // simple anti-spam
++
++    // Strip control characters, collapse whitespace, cap length.
++    const text = data.text
++      .replace(/[\u0000-\u001f\u007f]/g, ' ')
++      .replace(/\s+/g, ' ')
++      .trim()
++      .slice(0, 200);
++    if (!text) return;
++
++    me.lastChatAt = now;
++    io.emit('chat-message', {
++      id: me.id,
++      name: me.name,
++      color: me.color,
++      text
++    });
++  });
++
+   /* ---- move ---- */
+   socket.on('move', (data) => {
+     const me = players[socket.id];
