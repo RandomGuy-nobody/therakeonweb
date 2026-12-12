@@ -44,6 +44,7 @@ const RAKE_ENRAGE_SHIELD_MAX = 8;
 const RAKE_SHIELD_HITS_PER_POINT = 1;
 
 const BLOOD_HOUR_CHANCE = 0.20;
+const BLOOD_HOUR_COOLDOWN_NIGHTS = 3;
 const BLOOD_HOUR_TRANSFORM_TIME = 30.0;
 const BLOOD_HOUR_WARN_AT = 28.0;
 const BLOOD_HOUR_DURATION = 60.0;
@@ -232,6 +233,7 @@ missSlowTimer: 0,
   bloodHourTransformT: 0,
   bloodHourWarned: false,
   bloodHourPhase: 'run',
+  lastBloodHourNight: -Infinity,
   runTimer: 0,
   pauseTimer: 0,
 
@@ -496,6 +498,7 @@ function spawnRake() {
 function startBloodHour() {
   monster.bloodHourActive = true;
   monster.bloodHourArmed = false;
+  monster.lastBloodHourNight = game.phase.nightNumber;
   monster.bloodHourT = 0;
   monster.bloodHourTransformT = 0;
   monster.enraged = false;
@@ -584,10 +587,12 @@ function damageMonster(amount) {
 
   if (monster.hp <= RAKE_DEFEAT_HP) {
     const forced = monster.bloodHourArmed;
+    const nightsSince = game.phase.nightNumber - monster.lastBloodHourNight;
+    const onCooldown = nightsSince < BLOOD_HOUR_COOLDOWN_NIGHTS;
     const roll = Math.random();
     monster.bloodHourArmed = false;
-    const triggers = forced || roll < BLOOD_HOUR_CHANCE;
-    console.log(`[defeat] hp=${monster.hp} armed=${forced} roll=${roll.toFixed(3)} / ${BLOOD_HOUR_CHANCE} → ${triggers ? 'BLOOD HOUR' : 'normal defeat'}`);
+    const triggers = forced || (!onCooldown && roll < BLOOD_HOUR_CHANCE);
+    console.log(`[defeat] hp=${monster.hp} armed=${forced} nightsSince=${nightsSince} cooldown=${onCooldown} roll=${roll.toFixed(3)} / ${BLOOD_HOUR_CHANCE} → ${triggers ? 'BLOOD HOUR' : 'normal defeat'}`);
     if (triggers) {
       startBloodHour();
     } else {
