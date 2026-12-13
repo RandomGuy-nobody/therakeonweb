@@ -6,27 +6,58 @@
 <title>Horror Woods Prototype</title>
 <style>
 body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
-#instructions{position:absolute;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff;background:rgba(0,0,0,.85);cursor:pointer;text-align:center;z-index:20}
+#instructions{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;padding:28px;box-sizing:border-box;overflow:auto;color:#fff;font-family:monospace;cursor:default;text-align:left;z-index:20;background:radial-gradient(900px 520px at 15% 8%,rgba(120,45,20,.32),transparent 62%),radial-gradient(820px 620px at 92% 95%,rgba(28,68,104,.28),transparent 62%),linear-gradient(160deg,#0a0b0e 0%,#0d1117 52%,#050608 100%)}
+#instructions::after{content:'';position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:46px 46px}
+#menuShell{position:relative;z-index:1;width:min(1080px,100%);display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+#menuHero{text-align:left}
+.menuKicker{font-size:11px;letter-spacing:6px;color:#c98a4b;text-transform:uppercase;margin-bottom:16px}
+#menuHero h1{font-size:clamp(34px,5.4vw,66px);line-height:1;letter-spacing:4px;margin:0 0 16px;color:#f2eee6;text-shadow:0 10px 50px rgba(0,0,0,.85)}
+.menuTagline{font-size:14px;letter-spacing:2px;color:#8d949e;margin:0 0 28px}
+#playButton{appearance:none;border:0;cursor:pointer;font-family:monospace;font-weight:700;font-size:16px;letter-spacing:5px;color:#17110a;background:linear-gradient(180deg,#ffd97a,#e7ac3f);padding:16px 48px;border-radius:8px;box-shadow:0 10px 30px rgba(231,172,63,.22);transition:transform .12s,box-shadow .12s,filter .12s}
+#playButton:hover{filter:brightness(1.06);box-shadow:0 12px 36px rgba(231,172,63,.32)}
+#playButton:active{transform:translateY(1px) scale(.99)}
+.menuHintRow{display:flex;align-items:center;gap:14px;margin-top:16px;font-size:11px;letter-spacing:1px;color:#6d747e}
+.menuVersion{color:#c98a4b;border:1px solid rgba(201,138,75,.4);border-radius:999px;padding:3px 9px;font-size:10px;letter-spacing:1px}
+.menuControlsHint{margin:28px 0 0;font-size:11px;line-height:1.8;letter-spacing:1px;color:#737a84}
+.menuControlsHint b{color:#cfd3da;font-weight:700}
+.menuOnlyTouch{display:none}
+body.mobile .menuKeyboardOnly{display:none}
+body.mobile .menuOnlyTouch{display:block}
+#menuPanel{background:rgba(12,14,18,.9);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 18px 14px;box-shadow:0 26px 80px rgba(0,0,0,.55);max-height:min(80vh,760px);overflow-y:auto}
+.menuPanelHead{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:4px;color:#8d949e;padding:2px 2px 12px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:12px}
+.menuDot{color:#7d5a2a;font-size:9px}
+#menuControls{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#renderDistBox{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:11px 13px;font-family:monospace;color:#ddd;user-select:none;cursor:default}
+#renderDistBox .label{font-size:11px;letter-spacing:2px;color:#cfd3da;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+#renderDistBox .label .val{color:#ffd97a;font-weight:700}
+#renderDistBox input[type=range]{width:100%;height:6px;-webkit-appearance:none;appearance:none;background:linear-gradient(90deg,#3a3f47,#8b93a0);border-radius:3px;outline:none;cursor:pointer}
+#renderDistBox input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:#ffd97a;border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(255,217,122,.6);border:2px solid #222}
+#renderDistBox input[type=range]::-moz-range-thumb{width:16px;height:16px;background:#ffd97a;border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(255,217,122,.6);border:2px solid #222}
+#renderDistBox .hint{margin-top:8px;font-size:10px;color:#6d747e;letter-spacing:1px;display:flex;justify-content:space-between}
+.menuToggle{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:11px 13px;font-family:monospace;color:#ddd;user-select:none;cursor:default;display:flex;justify-content:space-between;align-items:center}
+.menuToggle .label{font-size:11px;letter-spacing:2px;color:#cfd3da;margin:0}
+.menuToggle .sub{font-size:9.5px;color:#6d747e;letter-spacing:.6px;margin-top:3px}
+.menuToggle .switch{position:relative;width:44px;height:22px;background:#2a2f37;border-radius:11px;cursor:pointer;transition:background .2s;flex-shrink:0;margin-left:14px}
+.menuToggle .switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#8b93a0;border-radius:50%;transition:transform .2s,background .2s}
+.menuToggle .switch.on{background:#4a8f4a}
+.menuToggle .switch.on::after{transform:translateX(22px);background:#cfc;box-shadow:0 0 8px rgba(143,216,143,.6)}
+.menuFoot{margin-top:12px;font-size:10px;letter-spacing:1px;color:#5c636d;text-align:center}
+@media(max-width:820px){
+#instructions{padding:16px;align-items:flex-start}
+#menuShell{grid-template-columns:1fr;gap:18px;max-width:520px;margin:0 auto;padding:6px 0 18px}
+#menuHero{text-align:center}
+#menuHero h1{font-size:clamp(30px,10vw,48px);letter-spacing:2px}
+.menuTagline{margin-bottom:18px}
+#playButton{width:100%;padding:15px 20px;letter-spacing:4px}
+.menuHintRow{justify-content:center}
+.menuControlsHint{margin-top:18px}
+#menuPanel{max-height:none;overflow:visible}
+}
 #crosshair{position:absolute;top:50%;left:50%;width:6px;height:6px;background:rgba(255,255,255,.4);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;display:none}
 #clickHint{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;color:#0f0;background:rgba(0,20,0,.55);cursor:pointer;z-index:15;font-family:monospace;text-align:center}
 #clickHint h2{font-size:32px;margin:0 0 10px;letter-spacing:4px}
 #clickHint p{font-size:14px;opacity:.8;margin:4px 0}
 #loading{position:absolute;bottom:20px;left:20px;color:#0f0;font-family:monospace;font-size:14px;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:4px;pointer-events:none;z-index:6}
-#menuControls{margin-top:20px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
-#renderDistBox{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:14px 22px 12px;font-family:monospace;color:#ddd;user-select:none;cursor:default;min-width:340px}
-#renderDistBox .label{font-size:13px;letter-spacing:3px;color:#cfc;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-#renderDistBox .label .val{color:#ffd97a;font-weight:700}
-#renderDistBox input[type=range]{width:100%;height:6px;-webkit-appearance:none;appearance:none;background:linear-gradient(90deg,#444,#888);border-radius:3px;outline:none;cursor:pointer}
-#renderDistBox input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:#ffd97a;border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(255,217,122,.6);border:2px solid #222}
-#renderDistBox input[type=range]::-moz-range-thumb{width:16px;height:16px;background:#ffd97a;border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(255,217,122,.6);border:2px solid #222}
-#renderDistBox .hint{margin-top:8px;font-size:11px;color:#888;letter-spacing:1px;display:flex;justify-content:space-between}
-.menuToggle{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:12px 22px;font-family:monospace;color:#ddd;user-select:none;cursor:default;min-width:340px;display:flex;justify-content:space-between;align-items:center}
-.menuToggle .label{font-size:13px;letter-spacing:3px;color:#cfc;margin:0}
-.menuToggle .sub{font-size:10px;color:#888;letter-spacing:1px;margin-top:2px}
-.menuToggle .switch{position:relative;width:44px;height:22px;background:#333;border-radius:11px;cursor:pointer;transition:background .2s;flex-shrink:0;margin-left:14px}
-.menuToggle .switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#aaa;border-radius:50%;transition:transform .2s,background .2s}
-.menuToggle .switch.on{background:#4a8f4a}
-.menuToggle .switch.on::after{transform:translateX(22px);background:#cfc;box-shadow:0 0 8px rgba(143,216,143,.6)}
 #phaseHud{position:absolute;top:18px;left:50%;transform:translateX(-50%);color:#fff;font-family:monospace;text-align:center;background:rgba(0,0,0,.6);padding:8px 22px;border-radius:6px;display:none;z-index:6;border:1px solid rgba(255,255,255,.15);pointer-events:none;min-width:140px}
 #phaseName{font-size:15px;font-weight:700;letter-spacing:4px;color:#ffd97a;text-shadow:0 0 8px rgba(255,217,122,.5)}
 #phaseHud.night #phaseName{color:#9aacd4;text-shadow:0 0 8px rgba(154,172,212,.6)}
@@ -147,6 +178,33 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 .updateEntry li{margin:2px 0}
 #updateLogClose{margin:20px auto 0;display:block;padding:8px 26px;background:transparent;color:#aaa;border:1px solid rgba(255,255,255,.3);border-radius:4px;font-family:monospace;font-size:14px;letter-spacing:2px;cursor:pointer}
 #updateLogClose:hover{color:#fff;border-color:#fff}
+#mobileControls{position:absolute;inset:0;display:none;pointer-events:none;z-index:9;font-family:monospace;-webkit-user-select:none;user-select:none}
+canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.mobile.playing #mobileControls{display:block}
+#joyBase{position:absolute;left:22px;bottom:22px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);pointer-events:auto;touch-action:none;box-shadow:inset 0 0 34px rgba(0,0,0,.45)}
+#joyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);box-shadow:0 4px 14px rgba(0,0,0,.45);will-change:transform}
+.mBtn{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,12,16,.55);color:#e8ebef;font-family:monospace;font-size:11px;letter-spacing:1px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.mBtn.active{border-color:#ffd97a;color:#ffd97a;background:rgba(80,55,10,.55)}
+#mBtnShoot{right:24px;bottom:26px;width:92px;height:92px;font-size:14px;font-weight:700;letter-spacing:2px;background:rgba(150,25,25,.58);border-color:rgba(255,90,90,.55)}
+#mBtnSprint{right:128px;bottom:32px;width:58px;height:58px}
+#mBtnInteract{right:34px;bottom:132px;width:60px;height:60px;display:none}
+#mBtnChat{right:14px;top:14px;width:46px;height:46px;font-size:18px}
+#mBtnPause{right:68px;top:14px;width:46px;height:46px;font-size:14px}
+#mBtnSlot1{right:14px;top:68px;width:46px;height:46px;font-size:16px}
+#mBtnSlot2{right:68px;top:68px;width:46px;height:46px;font-size:16px}
+body.mobile #toolbar{display:none!important}
+body.mobile #hud{display:none!important}
+body.mobile #mpStatus{display:none!important}
+body.mobile #phaseHud{top:10px;left:12px;transform:none;text-align:left;padding:5px 11px;min-width:0}
+body.mobile #phaseTimer{font-size:24px}
+body.mobile #pointsHud{top:124px;right:12px;font-size:13px;padding:6px 10px}
+body.mobile #chatLog{left:12px;right:auto;top:72px;bottom:auto;width:min(58vw,330px);font-size:12px}
+body.mobile #chatInputWrap{left:12px;right:auto;top:72px;bottom:auto;width:min(72vw,360px)}
+body.mobile #staminaWrap{bottom:18px;width:160px;height:8px}
+body.mobile #staminaLabel{bottom:30px;font-size:10px}
+body.mobile #hpWrap{bottom:50px;width:160px;height:10px}
+body.mobile #hpLabel{bottom:64px;font-size:10px}
+body.mobile #crosshair{width:10px;height:10px;background:rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
@@ -162,12 +220,34 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 <div id="chatLog"></div>
 <div id="chatInputWrap"><input id="chatInput" type="text" maxlength="200" autocomplete="off" spellcheck="false"></div>
 
+<div id="mobileControls">
+<div id="joyBase"><div id="joyKnob"></div></div>
+<button class="mBtn" id="mBtnShoot" data-i18n="shoot">SHOOT</button>
+<button class="mBtn" id="mBtnSprint">RUN</button>
+<button class="mBtn" id="mBtnInteract" data-i18n="interact">E</button>
+<button class="mBtn" id="mBtnChat">💬</button>
+<button class="mBtn" id="mBtnPause">❚❚</button>
+<button class="mBtn" id="mBtnSlot1">🔦</button>
+<button class="mBtn" id="mBtnSlot2">🔫</button>
+</div>
+
 <div id="instructions">
-<h1 data-i18n="title">🌲 SURVIVE THE WOODS 🌲</h1>
-<p data-i18n="clickToStart">Click anywhere to start</p>
-<p data-i18n="controls"><b>WASD:</b> Move | <b>Shift:</b> Sprint | <b>Mouse:</b> Look | <b>ESC:</b> Pause</p>
-<p style="font-size:13px;opacity:.7" data-i18n="survive">Survive the night.</p>
-<div id="menuControls" onclick="event.stopPropagation()">
+<div id="menuShell">
+<div id="menuHero">
+<div class="menuKicker" data-i18n="menuKicker">MULTIPLAYER HORROR</div>
+<h1 data-i18n="title">SURVIVE THE WOODS</h1>
+<p class="menuTagline" data-i18n="survive">Survive the night.</p>
+<button id="playButton" data-i18n="play">PLAY</button>
+<div class="menuHintRow">
+<span class="menuVersion">v1.5</span>
+<span data-i18n="menuTip">Press ESC to pause</span>
+</div>
+<p class="menuControlsHint menuKeyboardOnly" data-i18n="controls"><b>WASD</b> move · <b>Shift</b> sprint · <b>Mouse</b> look · <b>T</b> chat · <b>ESC</b> pause</p>
+<p class="menuControlsHint menuOnlyTouch" data-i18n="mobileHint">Left stick to move · drag to look · tap SHOOT to fire</p>
+</div>
+<div id="menuPanel" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+<div class="menuPanelHead"><span data-i18n="settings">SETTINGS</span><span class="menuDot">●</span></div>
+<div id="menuControls">
 <div id="renderDistBox">
 <div class="label"><span data-i18n="renderDist">RENDER DISTANCE</span><span class="val" id="renderDistVal">42</span></div>
 <input type="range" id="renderDistSlider" min="15" max="90" step="1" value="42">
@@ -203,6 +283,9 @@ body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
 <div class="menuToggle" id="lowDetailBox">
 <div><div class="label" data-i18n="lowDetail">LOW DETAIL MODE</div><div class="sub" data-i18n="lowDetailSub">Simple trees, no bushes, smaller hitbox · reloads page</div></div>
 <div class="switch" id="lowDetailSwitch"></div>
+</div>
+</div>
+<div class="menuFoot" data-i18n="menuFoot">More settings unlock once you're in the woods</div>
 </div>
 </div>
 </div>
@@ -371,9 +454,14 @@ var gameState = null;
 // ============================================================
 const TRANSLATIONS = {
   en: {
-    title: '🌲 SURVIVE THE WOODS 🌲', clickToStart: 'Click anywhere to start',
+    title: 'SURVIVE THE WOODS', clickToStart: 'Click anywhere to start',
     controls: 'WASD: Move | Shift: Sprint | Mouse: Look | T: Chat | ESC: Pause',
     survive: 'Survive the night.', renderDist: 'RENDER DISTANCE',
+    menuKicker: 'MULTIPLAYER HORROR', play: 'PLAY', settings: 'SETTINGS',
+    menuTip: 'Press ESC to pause',
+    mobileHint: 'Left stick to move · drag to look · tap SHOOT to fire',
+    menuFoot: "More settings unlock once you're in the woods",
+    shoot: 'SHOOT', interact: 'E',
     fast: '15 (fast)', pretty: '90 (pretty)',
     realShadows: 'REALISTIC SHADOWS', realShadowsSub: 'Sun shadows + HD flashlight · lower FPS',
     username: 'USERNAME', usernameSub: 'Shown above your head',
@@ -405,9 +493,14 @@ const TRANSLATIONS = {
     updateLog: 'UPDATE LOG', updateLogSub: "What's new in the woods", updateLogTitle: 'UPDATE LOG',
   },
   pt: {
-    title: '🌲 SOBREVIVA ÀS MATAS 🌲', clickToStart: 'Clique em qualquer lugar para começar',
+    title: 'SOBREVIVA ÀS MATAS', clickToStart: 'Clique em qualquer lugar para começar',
     controls: 'WASD: Mover | Shift: Correr | Mouse: Olhar | T: Chat | ESC: Pausar',
     survive: 'Sobreviva à noite.', renderDist: 'DISTÂNCIA DE RENDERIZAÇÃO',
+    menuKicker: 'TERROR MULTIJOGADOR', play: 'JOGAR', settings: 'AJUSTES',
+    menuTip: 'Pressione ESC para pausar',
+    mobileHint: 'Analógico esquerdo para andar · arraste para olhar · toque em ATIRAR',
+    menuFoot: 'Mais opções são liberadas quando você entra na floresta',
+    shoot: 'ATIRAR', interact: 'E',
     fast: '15 (rápido)', pretty: '90 (bonito)',
     realShadows: 'SOMBRAS REALISTAS', realShadowsSub: 'Sombras do sol + lanterna HD · FPS menor',
     username: 'NOME DE USUÁRIO', usernameSub: 'Mostrado acima da sua cabeça',
@@ -2034,6 +2127,32 @@ function buySpotlight() {
 // UI refs
 // ============================================================
 const controls = new THREE.PointerLockControls(camera, document.body);
+
+// ============================================================
+// MOBILE DETECTION
+// ============================================================
+const IS_MOBILE = (function () {
+  const ua = navigator.userAgent || '';
+  const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
+  const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 1;
+  return /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua) || (touch && coarse() && innerWidth < 1200);
+})();
+if (IS_MOBILE) document.body.classList.add('mobile');
+
+if (IS_MOBILE) {
+  // Pointer Lock doesn't exist on touch devices. Emulate the locked state so
+  // all the existing movement/aim code keeps working unchanged.
+  controls.lock = () => {
+    if (controls.isLocked) return;
+    controls.isLocked = true;
+    controls.dispatchEvent({ type: 'lock' });
+  };
+  controls.unlock = () => {
+    if (!controls.isLocked) return;
+    controls.isLocked = false;
+    controls.dispatchEvent({ type: 'unlock' });
+  };
+}
 const instructions = document.getElementById('instructions');
 const crosshair = document.getElementById('crosshair');
 const clickHint = document.getElementById('clickHint');
@@ -2163,6 +2282,22 @@ addEventListener('keydown', (e) => {
 // UPDATE LOG
 // ============================================================
 const UPDATE_LOG = [
+  {
+    version: 'v1.5', date: '2026-12-12',
+    title: { en: 'Mobile support & new menu', pt: 'Suporte mobile e novo menu' },
+    items: {
+      en: [
+        'The game now works on phones and tablets, with a touch joystick, drag-to-look, and on-screen action buttons.',
+        'The main menu has been rebuilt: cleaner layout, clearer settings panel, and smoother rendering while it is open.',
+        'The pause menu and settings were reorganised for both desktop and touch screens.'
+      ],
+      pt: [
+        'O jogo agora funciona em celulares e tablets, com analógico, arrastar para olhar e botões na tela.',
+        'O menu principal foi refeito: layout mais limpo, painel de ajustes mais claro e renderização mais leve enquanto aberto.',
+        'O menu de pausa e os ajustes foram reorganizados para desktop e telas de toque.'
+      ]
+    }
+  },
   {
     version: 'v1.4', date: '2026-12-12',
     title: { en: 'Bush performance', pt: 'Desempenho dos arbustos' },
@@ -2317,12 +2452,15 @@ updateEquippedView();
 updateHPHUD();
 
 instructions.addEventListener('click', () => { if (!debugMode) controls.lock(); });
+const playButton = document.getElementById('playButton');
+if (playButton) playButton.addEventListener('click', (e) => { e.stopPropagation(); if (!debugMode) controls.lock(); });
 clickHint.addEventListener('click', () => { if (debugMode && !controls.isLocked) controls.lock(); });
 document.getElementById('shopGunItem').addEventListener('click', buyGun);
 document.getElementById('shopSpotlightItem').addEventListener('click', buySpotlight);
 document.getElementById('shopClose').addEventListener('click', closeShop);
 
 controls.addEventListener('lock', () => {
+  document.body.classList.add('playing');
   instructions.style.display = 'none';
   clickHint.style.display = 'none';
   crosshair.style.display = 'block';
@@ -2339,6 +2477,7 @@ controls.addEventListener('lock', () => {
   } else if (isDay && !playerDead) startDaySoundtrack();
 });
 controls.addEventListener('unlock', () => {
+  document.body.classList.remove('playing');
   crosshair.style.display = 'none';
   camera.position.x -= appliedBobX; camera.position.z -= appliedBobZ;
   camera.position.y = PLAYER_HEIGHT;
@@ -2373,6 +2512,132 @@ addEventListener('keyup', e => {
   if (e.key === ' ') keys[' '] = false;
   if (e.key === 'Shift') keys.shift = false;
 });
+
+// ============================================================
+// MOBILE / TOUCH CONTROLS
+// ============================================================
+(function setupMobileControls() {
+  if (!IS_MOBILE) return;
+
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  const btnSprint = document.getElementById('mBtnSprint');
+  const btnShoot = document.getElementById('mBtnShoot');
+  const btnChat = document.getElementById('mBtnChat');
+  const btnPause = document.getElementById('mBtnPause');
+  const btnSlot1 = document.getElementById('mBtnSlot1');
+  const btnSlot2 = document.getElementById('mBtnSlot2');
+  const btnInteract = document.getElementById('mBtnInteract');
+
+  // --- Look: drag anywhere on the 3D view ---
+  const canvas = renderer.domElement;
+  let lookId = null, lookX = 0, lookY = 0;
+  const _lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const LOOK_SENS = 0.0042;
+  const PITCH_LIMIT = Math.PI / 2 - 0.02;
+
+  function applyLook(dx, dy) {
+    _lookEuler.setFromQuaternion(camera.quaternion);
+    _lookEuler.y -= dx * LOOK_SENS;
+    _lookEuler.x -= dy * LOOK_SENS;
+    if (_lookEuler.x > PITCH_LIMIT) _lookEuler.x = PITCH_LIMIT;
+    if (_lookEuler.x < -PITCH_LIMIT) _lookEuler.x = -PITCH_LIMIT;
+    camera.quaternion.setFromEuler(_lookEuler);
+  }
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (!controls.isLocked || shopOpen || playerDead) return;
+    if (lookId !== null) return;
+    const t = e.changedTouches[0];
+    lookId = t.identifier; lookX = t.clientX; lookY = t.clientY;
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (lookId === null || !controls.isLocked) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier !== lookId) continue;
+      applyLook(t.clientX - lookX, t.clientY - lookY);
+      lookX = t.clientX; lookY = t.clientY;
+      e.preventDefault();
+      break;
+    }
+  }, { passive: false });
+
+  function endLook(e) {
+    for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
+  }
+  canvas.addEventListener('touchend', endLook);
+  canvas.addEventListener('touchcancel', endLook);
+
+  // --- Movement stick ---
+  const JOY_RADIUS = 50;
+  const DEAD = 9;
+  let joyId = null;
+  function resetStick() {
+    joyId = null;
+    joyKnob.style.transform = 'translate(0px,0px)';
+    keys.w = keys.a = keys.s = keys.d = false;
+  }
+  function updateStick(t) {
+    const r = joyBase.getBoundingClientRect();
+    let dx = t.clientX - (r.left + r.width / 2);
+    let dy = t.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > JOY_RADIUS) { dx = dx / len * JOY_RADIUS; dy = dy / len * JOY_RADIUS; }
+    joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+    keys.w = dy < -DEAD;
+    keys.s = dy > DEAD;
+    keys.a = dx < -DEAD;
+    keys.d = dx > DEAD;
+  }
+  joyBase.addEventListener('touchstart', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!controls.isLocked) return;
+    const t = e.changedTouches[0];
+    joyId = t.identifier; updateStick(t);
+  }, { passive: false });
+  joyBase.addEventListener('touchmove', (e) => {
+    if (joyId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier !== joyId) continue;
+      e.preventDefault(); updateStick(t); break;
+    }
+  }, { passive: false });
+  function endJoy(e) {
+    for (const t of e.changedTouches) if (t.identifier === joyId) { resetStick(); break; }
+  }
+  joyBase.addEventListener('touchend', endJoy);
+  joyBase.addEventListener('touchcancel', endJoy);
+
+  // --- Buttons ---
+  function holdButton(el, onDown, onUp) {
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add('active'); onDown && onDown();
+    }, { passive: false });
+    const up = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.remove('active'); onUp && onUp();
+    };
+    el.addEventListener('touchend', up, { passive: false });
+    el.addEventListener('touchcancel', up, { passive: false });
+  }
+
+  holdButton(btnSprint, () => { keys.shift = true; }, () => { keys.shift = false; });
+  holdButton(btnShoot, () => { if (controls.isLocked && !shopOpen && !playerDead) fireGun(); });
+  if (btnChat) btnChat.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (controls.isLocked && !shopOpen) openChat(); }, { passive: false });
+  if (btnPause) btnPause.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (controls.isLocked) controls.unlock(); }, { passive: false });
+  if (btnSlot1) btnSlot1.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); equippedSlot = 1; updateEquippedView(); }, { passive: false });
+  if (btnSlot2) btnSlot2.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (gunUnlocked) { equippedSlot = 2; updateEquippedView(); } }, { passive: false });
+  if (btnInteract) btnInteract.addEventListener('touchstart', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (controls.isLocked && isNearShop()) openShop();
+  }, { passive: false });
+
+  // Reset the stick if the player releases outside the base.
+  addEventListener('touchend', () => { if (!controls.isLocked) resetStick(); });
+})();
 
 // ============================================================
 // DEBUG CODES
@@ -2695,6 +2960,7 @@ function updatePhaseHud() {
 // MAIN LOOP
 // ============================================================
 const clock = new THREE.Clock();
+let lastMenuRenderTime = 0;
 let pulseTime = 0;
 let lastNetSend = 0;
 playerLastX = PLAYER_SPAWN.x;
@@ -2774,6 +3040,11 @@ function animate() {
   if (!shopOpen && !debugMode && !playerDead && controls.isLocked) {
     shopPrompt.style.display = isNearShop() ? 'block' : 'none';
   } else shopPrompt.style.display = 'none';
+
+  if (IS_MOBILE) {
+    const mi = document.getElementById('mBtnInteract');
+    if (mi) mi.style.display = (!shopOpen && !debugMode && !playerDead && controls.isLocked && isNearShop()) ? 'flex' : 'none';
+  }
 
   cullScenery();
 
@@ -2883,7 +3154,13 @@ function animate() {
   }
 
   if (mixer) mixer.update(delta);
-  renderer.render(scene, camera);
+  // When the (opaque) menu is covering the scene there's no point redrawing
+  // it at full speed — throttle to cut CPU/GPU heat while sitting in menus.
+  const menuCovering = instructions.style.display !== 'none' && !debugMode && !playerDead && !shopOpen;
+  if (!menuCovering || performance.now() - lastMenuRenderTime > 300) {
+    renderer.render(scene, camera);
+    lastMenuRenderTime = performance.now();
+  }
 }
 animate();
 
