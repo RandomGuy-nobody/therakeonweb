@@ -81,6 +81,8 @@ body.mobile .menuOnlyTouch{display:block}
 #hud .survival{color:#9fd89f;font-weight:700}
 #hud .enraged{color:#6af;font-weight:700;animation:ragePulse .5s ease-in-out infinite}
 #hud .blood{color:#f22;font-weight:700;animation:bloodHudPulse .4s ease-in-out infinite}
+#hud .vision{color:#5dff9a;font-weight:700;animation:bloodHudPulse .8s ease-in-out infinite}
+#hud .happy{color:#ffe066;font-weight:700;animation:bloodHudPulse .5s ease-in-out infinite}
 @keyframes ragePulse{0%,100%{color:#6af}50%{color:#c3f}}
 @keyframes bloodHudPulse{0%,100%{color:#f22}50%{color:#f88}}
 #toolbar{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:6;pointer-events:none}
@@ -104,6 +106,18 @@ body.mobile .menuOnlyTouch{display:block}
 #enragedBanner{display:none !important}
 #bloodOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(120,0,0,.10) 0%,rgba(80,0,0,.35) 55%,rgba(20,0,0,.75) 100%);mix-blend-mode:multiply;opacity:0;transition:opacity 3s ease-out}
 #bloodOverlay.on{opacity:1}
+#visionOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(20,120,40,.08) 0%,rgba(0,80,25,.34) 55%,rgba(0,25,8,.78) 100%);mix-blend-mode:multiply;opacity:0;transition:opacity 3s ease-out}
+#visionOverlay.on{opacity:1;animation:visionPulse 2.8s ease-in-out infinite}
+@keyframes visionPulse{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(28deg)}}
+#happyOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(120deg,rgba(255,60,160,.18),rgba(60,200,255,.16),rgba(255,220,60,.18),rgba(120,255,120,.16));background-size:300% 300%;mix-blend-mode:screen;opacity:0;transition:opacity 2.5s ease-out}
+#happyOverlay.on{opacity:1;animation:happyFlow 8s linear infinite}
+@keyframes happyFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+#visionBanner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#5dff9a;font-family:monospace;font-weight:700;font-size:64px;letter-spacing:12px;text-shadow:0 0 18px #0f0,0 0 40px #0a5,0 0 80px #064;pointer-events:none;display:none;z-index:12;text-align:center;white-space:nowrap}
+#visionBanner.visible{display:block;animation:visionGlitch .18s infinite}
+@keyframes visionGlitch{0%,100%{transform:translate(-50%,-50%) skewX(0deg)}25%{transform:translate(calc(-50% + 2px),-50%) skewX(-3deg)}50%{transform:translate(calc(-50% - 3px),-50%) skewX(2deg)}75%{transform:translate(-50%,calc(-50% + 2px)) skewX(1deg)}}
+#happyBanner{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);color:#ffe066;font-family:monospace;font-weight:700;font-size:58px;letter-spacing:10px;text-shadow:0 0 18px #ffd000,0 0 40px #ff60b0,0 0 70px #40d0ff;pointer-events:none;display:none;z-index:12;text-align:center;white-space:nowrap}
+#happyBanner.visible{display:block;animation:happyBounce .7s ease-in-out infinite}
+@keyframes happyBounce{0%,100%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}50%{transform:translate(-50%,-50%) scale(1.06) rotate(2deg)}}
 #runForYourLifeBanner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ff1a1a;font-family:monospace;font-weight:700;font-size:72px;letter-spacing:12px;text-shadow:0 0 20px #f00,0 0 40px #f00,0 0 80px #8b0000;pointer-events:none;display:none;z-index:12;text-align:center;white-space:nowrap}
 #runForYourLifeBanner.visible{display:block;animation:runShake .09s infinite,runFlash .55s infinite}
 @keyframes runShake{0%{transform:translate(-50%,-50%) rotate(-2.5deg) scale(1)}20%{transform:translate(-50%,-50%) rotate(2deg) scale(1.03)}40%{transform:translate(-50%,-50%) rotate(-3.2deg) scale(.97)}60%{transform:translate(-50%,-50%) rotate(1.5deg) scale(1.02)}80%{transform:translate(-50%,-50%) rotate(-1deg) scale(1.01)}100%{transform:translate(-50%,-50%) rotate(-2.5deg) scale(1)}}
@@ -209,6 +223,8 @@ body.mobile #crosshair{width:10px;height:10px;background:rgba(255,255,255,.6)}
 </head>
 <body>
 <div id="bloodOverlay"></div>
+<div id="visionOverlay"></div>
+<div id="happyOverlay"></div>
 <div id="dangerVignette"></div>
 <div id="hitFlash"></div>
 <div id="muzzleFlash"></div>
@@ -216,6 +232,8 @@ body.mobile #crosshair{width:10px;height:10px;background:rgba(255,255,255,.6)}
 <div id="defeatBanner" data-i18n="rakedRepelled">RAKE REPELLED</div>
 <div id="enragedBanner"></div>
 <div id="runForYourLifeBanner" data-i18n="runForYourLife">RUN FOR YOUR LIFE</div>
+<div id="visionBanner">VISION HOUR</div>
+<div id="happyBanner">HAPPY HOUR</div>
 <div id="mpStatus">👥 1</div>
 <div id="chatLog"></div>
 <div id="chatInputWrap"><input id="chatInput" type="text" maxlength="200" autocomplete="off" spellcheck="false"></div>
@@ -239,7 +257,7 @@ body.mobile #crosshair{width:10px;height:10px;background:rgba(255,255,255,.6)}
 <p class="menuTagline" data-i18n="survive">Survive the night.</p>
 <button id="playButton" data-i18n="play">PLAY</button>
 <div class="menuHintRow">
-<span class="menuVersion">v1.5</span>
+<span class="menuVersion">v1.6</span>
 <span data-i18n="menuTip">Press ESC to pause</span>
 </div>
 <p class="menuControlsHint menuKeyboardOnly" data-i18n="controls"><b>WASD</b> move · <b>Shift</b> sprint · <b>Mouse</b> look · <b>T</b> chat · <b>ESC</b> pause</p>
@@ -353,6 +371,12 @@ body.mobile #crosshair{width:10px;height:10px;background:rgba(255,255,255,.6)}
 <div class="sec blood">── BLOOD HOUR ──</div>
 <div class="blood"><span class="k">B</span> force next kill: <span class="v" id="debugBloodForce">OFF</span></div>
 <div class="blood"><span class="k">V</span> trigger now</div>
+<div class="sec" style="color:#5dff9a">── VISION HOUR ──</div>
+<div style="color:#5dff9a"><span class="k">N</span> force next kill: <span class="v" id="debugVisionForce">OFF</span></div>
+<div style="color:#5dff9a"><span class="k">M</span> trigger now</div>
+<div class="sec" style="color:#ffe066">── HAPPY HOUR (ADMIN) ──</div>
+<div style="color:#ffe066"><span class="k">X</span> force next kill: <span class="v" id="debugHappyForce">OFF</span></div>
+<div style="color:#ffe066"><span class="k">C</span> trigger now</div>
 <div class="sec">── LIGHT ──</div>
 <div><span class="k">- / =</span> brightness: <span class="v" id="debugBright">1.00</span></div>
 <div class="sec">── VIEWMODEL ──</div>
@@ -423,6 +447,14 @@ var bloodHourActive = false;
 var bloodHourBlend = 0;
 var bloodHourGlitchInt = null;
 var bloodHourTextShown = false;
+var visionHourTransform = false;
+var visionHourActive = false;
+var visionHourBlend = 0;
+var visionHourTextShown = false;
+var happyHourActive = false;
+var happyHourBlend = 0;
+var happyBannerTimer = null;
+var monsterTeleportFlash = 0;
 var dayNightFactor = 1.0;
 var gameTime = 0;
 var isDay = true;
@@ -728,6 +760,12 @@ const BLOOD_HOUR_TRANSFORM_TIME = 30.0;
 const BLOOD_HOUR_WARN_AT = 28.0;
 const BLOOD_HOUR_FADE_IN_TIME = 3.0;
 const BLOOD_HOUR_FADE_OUT_TIME = 4.0;
+const VISION_HOUR_TRANSFORM_TIME = 25.0;
+const VISION_HOUR_WARN_AT = 23.0;
+const VISION_HOUR_FADE_IN_TIME = 3.0;
+const VISION_HOUR_FADE_OUT_TIME = 4.0;
+const HAPPY_HOUR_FADE_IN_TIME = 2.0;
+const HAPPY_HOUR_FADE_OUT_TIME = 2.5;
 
 var TREE_VIEW_DIST = 42;
 var TREE_SHADOW_DIST = 24;
@@ -812,6 +850,8 @@ const NIGHT_FOG_COLOR = new THREE.Color(0x000511);
 
 const CLIP = { idle: 'Idle', walk: 'Walk', run: 'Run', screech: 'Scream', retreat: 'RetreatScream', hurt: 'Hurt1', attack: 'Attack1' };
 const _fogColor = new THREE.Color();
+const _visionColor = new THREE.Color(0x0a2a12);
+const _happyColor = new THREE.Color();
 
 const RECOIL_KICK_PITCH = 0.075;
 const RECOIL_KICK_YAW = 0.030;
@@ -1065,6 +1105,9 @@ if (socket) {
 
     bloodHourTransform = s.monster.state === 'BLOOD_TRANSFORM';
     bloodHourActive = s.monster.state === 'BLOOD_HOUR';
+    visionHourTransform = s.monster.state === 'VISION_TRANSFORM';
+    visionHourActive = s.monster.state === 'VISION_HOUR';
+    happyHourActive = s.monster.state === 'HAPPY_HOUR' || !!s.monster.happyHourActive;
 
     if (s.monster.state === 'BLOOD_TRANSFORM' && !bloodHourTextShown) {
       const elapsed = BLOOD_HOUR_TRANSFORM_TIME - s.monster.bloodHourTransformT;
@@ -1076,7 +1119,17 @@ if (socket) {
       }
     }
 
-    if (gunUnlocked && s.monster.active && !bloodHourTransform && !bloodHourActive) {
+    if (s.monster.state === 'VISION_TRANSFORM' && !visionHourTextShown) {
+      const elapsedV = VISION_HOUR_TRANSFORM_TIME - s.monster.visionHourTransformT;
+      if (elapsedV >= VISION_HOUR_WARN_AT) {
+        visionHourTextShown = true;
+        visionBanner.classList.add('visible');
+        const a = actions[CLIP.retreat];
+        if (a) { a.paused = false; a.time = 0; }
+      }
+    }
+
+    if (gunUnlocked && s.monster.active && !bloodHourTransform && !bloodHourActive && !visionHourTransform && !visionHourActive && !happyHourActive) {
       rakeHpWrap.style.display = 'block'; rakeHpLabel.style.display = 'block';
       const pct = s.monster.hp / 800;
       rakeHpBar.style.width = (pct * 100) + '%';
@@ -1152,6 +1205,66 @@ if (socket) {
     if (bloodRunScreamSound.isPlaying) bloodRunScreamSound.stop();
   });
 
+  socket.on('vision-hour-trigger', () => {
+    console.log('🟢 Client: vision hour transform');
+    visionHourTransform = true;
+    visionHourTextShown = false;
+    visionBanner.classList.remove('visible');
+    visionOverlay.style.display = 'block';
+    void visionOverlay.offsetWidth;
+    visionOverlay.classList.add('on');
+    playSoundSafe(visionRageSound);
+  });
+
+  socket.on('vision-hour-begin', () => {
+    visionHourTransform = false;
+    visionHourActive = true;
+    visionBanner.classList.remove('visible');
+    phaseHud.style.display = 'none';
+    playSoundSafe(rakeVisionTransformEndSound);
+    playSoundSafe(visionAmbienceSound);
+    playSoundSafe(visionRunScreamSound);
+  });
+
+  socket.on('vision-hour-end', () => {
+    visionHourActive = false;
+    visionHourTransform = false;
+    phaseHud.style.display = 'block';
+    visionBanner.classList.remove('visible');
+    visionOverlay.classList.remove('on');
+    setTimeout(() => { visionOverlay.style.display = 'none'; }, 3200);
+    if (visionRageSound.isPlaying) visionRageSound.stop();
+    if (visionAmbienceSound.isPlaying) visionAmbienceSound.stop();
+    if (visionRunScreamSound.isPlaying) visionRunScreamSound.stop();
+  });
+
+  socket.on('happy-hour-trigger', () => {
+    console.log('🎉 Client: happy hour');
+    happyHourActive = true;
+    happyOverlay.style.display = 'block';
+    void happyOverlay.offsetWidth;
+    happyOverlay.classList.add('on');
+    happyBanner.classList.add('visible');
+    clearTimeout(happyBannerTimer);
+    happyBannerTimer = setTimeout(() => happyBanner.classList.remove('visible'), 6000);
+  });
+
+  socket.on('happy-hour-end', () => {
+    happyHourActive = false;
+    happyBanner.classList.remove('visible');
+    happyOverlay.classList.remove('on');
+    setTimeout(() => { happyOverlay.style.display = 'none'; }, 2600);
+  });
+
+  socket.on('rake-teleport', (d) => {
+    if (!monster) return;
+    monsterTargetX = d.x;
+    monsterTargetZ = d.z;
+    monster.position.x = d.x;
+    monster.position.z = d.z;
+    monsterTeleportFlash = 0.45;
+  });
+
 socket.on('rake-sniff', () => { playSoundSafe(sniffSound); });
   socket.on('rake-hurt', () => { playRandomHurtSound(); hitMarkerTimer = 0.18; });
   socket.on('rake-defeated', () => {
@@ -1212,6 +1325,16 @@ bloodRunScreamSound.setRefDistance(5); bloodRunScreamSound.setMaxDistance(70); b
 const rakeBloodTransformEndSound = new THREE.PositionalAudio(audioListener);
 rakeBloodTransformEndSound.setRefDistance(5); rakeBloodTransformEndSound.setMaxDistance(60); rakeBloodTransformEndSound.setRolloffFactor(1.0); rakeBloodTransformEndSound.setVolume(1.4);
 
+// Vision Hour reuses the Blood Hour sounds, pitched down.
+const visionRageSound = new THREE.Audio(audioListener);
+visionRageSound.setVolume(1.0); visionRageSound.setPlaybackRate(0.62);
+const visionAmbienceSound = new THREE.Audio(audioListener);
+visionAmbienceSound.setLoop(true); visionAmbienceSound.setVolume(0.8); visionAmbienceSound.setPlaybackRate(0.6);
+const visionRunScreamSound = new THREE.PositionalAudio(audioListener);
+visionRunScreamSound.setRefDistance(5); visionRunScreamSound.setMaxDistance(70); visionRunScreamSound.setRolloffFactor(0.8); visionRunScreamSound.setVolume(1.6); visionRunScreamSound.setLoop(true); visionRunScreamSound.setPlaybackRate(0.58);
+const rakeVisionTransformEndSound = new THREE.PositionalAudio(audioListener);
+rakeVisionTransformEndSound.setRefDistance(5); rakeVisionTransformEndSound.setMaxDistance(60); rakeVisionTransformEndSound.setRolloffFactor(1.0); rakeVisionTransformEndSound.setVolume(1.4); rakeVisionTransformEndSound.setPlaybackRate(0.62);
+
 const audioLoader = new THREE.AudioLoader();
 audioLoader.load(DAY_SOUND_PATH, (b) => { daySound.setBuffer(b); console.log('🔊 day'); }, undefined, () => {});
 audioLoader.load(SCREECH_SOUND_PATH, (b) => { screechSound.setBuffer(b); console.log('🔊 screech'); }, undefined, () => {});
@@ -1229,6 +1352,12 @@ audioLoader.load(BLOOD_RAGE_PATH, (b) => { bloodRageSound.setBuffer(b); }, undef
 audioLoader.load(BLOOD_AMBIENCE_PATH, (b) => { bloodAmbienceSound.setBuffer(b); }, undefined, () => {});
 audioLoader.load(BLOOD_RUN_SCREAM_PATH, (b) => { bloodRunScreamSound.setBuffer(b); }, undefined, () => {});
 audioLoader.load(RAKE_BLOOD_TRANSFORM_END_PATH, (b) => { rakeBloodTransformEndSound.setBuffer(b); }, undefined, () => {});
+
+// Pitched-down duplicates for Vision Hour.
+audioLoader.load(BLOOD_RAGE_PATH, (b) => { visionRageSound.setBuffer(b); }, undefined, () => {});
+audioLoader.load(BLOOD_AMBIENCE_PATH, (b) => { visionAmbienceSound.setBuffer(b); }, undefined, () => {});
+audioLoader.load(BLOOD_RUN_SCREAM_PATH, (b) => { visionRunScreamSound.setBuffer(b); }, undefined, () => {});
+audioLoader.load(RAKE_BLOOD_TRANSFORM_END_PATH, (b) => { rakeVisionTransformEndSound.setBuffer(b); }, undefined, () => {});
 
 function playSoundSafe(audio) {
   if (!audio.buffer) return;
@@ -1311,7 +1440,14 @@ camera.add(flashlightTarget);
 flashlight.target = flashlightTarget;
 
 const pocketLight = new THREE.SpotLight(0x88aaff, 2.6, 30, Math.PI / 2.2, 0.85, 1.2);
-pocketLight.castShadow = false;
+// The pocket spotlight is a real shadow-casting light now.
+pocketLight.castShadow = true;
+pocketLight.shadow.mapSize.set(512, 512);
+pocketLight.shadow.camera.near = 0.3;
+pocketLight.shadow.camera.far = 32;
+pocketLight.shadow.bias = -0.0006;
+if ('normalBias' in pocketLight.shadow) pocketLight.shadow.normalBias = 0.03;
+pocketLight.shadow.radius = 2;
 camera.add(pocketLight);
 const pocketTarget = new THREE.Object3D();
 pocketTarget.position.set(0, 0, -1);
@@ -1381,6 +1517,13 @@ function applyShadowQuality() {
     sunLight.shadow.camera.updateProjectionMatrix();
     sunLight.shadow.bias = -0.0008;
     if ('normalBias' in sunLight.shadow) sunLight.shadow.normalBias = 0.04;
+    pocketLight.shadow.mapSize.set(1024, 1024);
+    if (pocketLight.shadow.map) { pocketLight.shadow.map.dispose(); pocketLight.shadow.map = null; }
+    pocketLight.shadow.camera.near = 0.3;
+    pocketLight.shadow.camera.far = 36;
+    pocketLight.shadow.camera.updateProjectionMatrix();
+    pocketLight.shadow.bias = -0.0008;
+    if ('normalBias' in pocketLight.shadow) pocketLight.shadow.normalBias = 0.03;
   } else {
     FLASHLIGHT_SHADOW_RES = 512; FLASHLIGHT_SHADOW_FAR = 22;
     flashlight.shadow.mapSize.set(512, 512);
@@ -1390,6 +1533,13 @@ function applyShadowQuality() {
     flashlight.shadow.bias = 0;
     if ('normalBias' in flashlight.shadow) flashlight.shadow.normalBias = 0;
     sunLight.castShadow = false;
+    pocketLight.shadow.mapSize.set(512, 512);
+    if (pocketLight.shadow.map) { pocketLight.shadow.map.dispose(); pocketLight.shadow.map = null; }
+    pocketLight.shadow.camera.near = 0.3;
+    pocketLight.shadow.camera.far = 28;
+    pocketLight.shadow.camera.updateProjectionMatrix();
+    pocketLight.shadow.bias = -0.0006;
+    if ('normalBias' in pocketLight.shadow) pocketLight.shadow.normalBias = 0.03;
   }
 }
 
@@ -1909,11 +2059,14 @@ new THREE.GLTFLoader().load(MONSTER_PATH, (gltf) => {
   monster.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   monster.add(screechSound); monster.add(sniffSound); monster.add(enragedSound);
   monster.add(bloodRunScreamSound); monster.add(rakeBloodTransformEndSound);
+  monster.add(visionRunScreamSound); monster.add(rakeVisionTransformEndSound);
   screechSound.position.set(0, 3.0, 0);
   sniffSound.position.set(0, 2.0, 0);
   enragedSound.position.set(0, 3.0, 0);
   bloodRunScreamSound.position.set(0, 2.0, 0);
   rakeBloodTransformEndSound.position.set(0, 3.0, 0);
+  visionRunScreamSound.position.set(0, 2.0, 0);
+  rakeVisionTransformEndSound.position.set(0, 3.0, 0);
   for (const s of retreatSounds) { monster.add(s); s.position.set(0, 3.0, 0); }
   for (const s of hurtSounds) { monster.add(s); s.position.set(0, 3.0, 0); }
   for (const s of rakeFootstepPool) { monster.add(s); s.position.set(0, 0.05, 0); }
@@ -2040,6 +2193,25 @@ function routeMonsterAnimation(serverState_) {
       })();
       break;
     case 'BLOOD_HOUR': monster.visible = true; playAnimation(CLIP.run, 0.15); break;
+    case 'VISION_TRANSFORM':
+      monster.visible = true;
+      (function() {
+        const a = actions[CLIP.retreat];
+        if (!a) return;
+        a.reset();
+        a.setLoop(THREE.LoopOnce, 1);
+        a.clampWhenFinished = true;
+        a.timeScale = 1.0;
+        a.setEffectiveWeight(1);
+        a.play();
+        a.time = Math.min(BLOOD_HOUR_FREEZE_TIME, a.getClip().duration - 0.0001);
+        a.paused = true;
+        if (currentAction && currentAction !== a) currentAction.fadeOut(0.05);
+        currentAction = a; currentClipName = CLIP.retreat;
+      })();
+      break;
+    case 'VISION_HOUR': monster.visible = true; playAnimation(CLIP.run, 0.15); break;
+    case 'HAPPY_HOUR': monster.visible = true; playAnimation(CLIP.walk, 0.2, ANIM_SPEED * 0.7); break;
     case 'RETREAT_SCREAM': monster.visible = true; playAnimation(CLIP.retreat, 0.08); playRandomRetreatSound(); break;
     case 'RETREAT_RUN': monster.visible = true; playAnimation(CLIP.run, 0.15); break;
     case 'RETREAT_ENTER': monster.visible = true; playAnimation(CLIP.run, 0.15); break;
@@ -2174,6 +2346,10 @@ const muzzleFlash = document.getElementById('muzzleFlash');
 const hitMarker = document.getElementById('hitMarker');
 const defeatBanner = document.getElementById('defeatBanner');
 const bloodOverlay = document.getElementById('bloodOverlay');
+const visionOverlay = document.getElementById('visionOverlay');
+const happyOverlay = document.getElementById('happyOverlay');
+const visionBanner = document.getElementById('visionBanner');
+const happyBanner = document.getElementById('happyBanner');
 const runForYourLifeBanner = document.getElementById('runForYourLifeBanner');
 const deathOverlay = document.getElementById('deathOverlay');
 const deathStats = document.getElementById('deathStats');
@@ -2191,6 +2367,8 @@ const debugPingPong = document.getElementById('debugPingPong');
 const debugShadowFar = document.getElementById('debugShadowFar');
 const debugShadowRes = document.getElementById('debugShadowRes');
 const debugBloodForce = document.getElementById('debugBloodForce');
+const debugVisionForce = document.getElementById('debugVisionForce');
+const debugHappyForce = document.getElementById('debugHappyForce');
 const staminaWrap = document.getElementById('staminaWrap');
 const staminaBar = document.getElementById('staminaBar');
 const staminaLabel = document.getElementById('staminaLabel');
@@ -2282,6 +2460,24 @@ addEventListener('keydown', (e) => {
 // UPDATE LOG
 // ============================================================
 const UPDATE_LOG = [
+  {
+    version: 'v1.6', date: '2026-12-15',
+    title: { en: 'Vision Hour, Happy Hour & spotlight shadows', pt: 'Hora da Visão, Hora Feliz e sombras' },
+    items: {
+      en: [
+        'New Vision Hour: the sky turns sickly green, the Blood Hour sounds play pitched down, and the Rake teleports around the map.',
+        'New Happy Hour, an admin-only event: bright colour-cycling sky and a harmless Rake that just wanders.',
+        'The Pocket Spotlight now casts real shadows.',
+        'Admin debug menu has new controls for Vision Hour and Happy Hour.'
+      ],
+      pt: [
+        'Nova Hora da Visão: o céu fica verde doentio, os sons da Hora de Sangue tocam mais graves e o Rake se teletransporta pelo mapa.',
+        'Nova Hora Feliz, evento só para admins: céu colorido e um Rake inofensivo que só vagueia.',
+        'A Lanterna de Bolso agora projeta sombras reais.',
+        'O menu de debug ganhou controles para a Hora da Visão e a Hora Feliz.'
+      ]
+    }
+  },
   {
     version: 'v1.5', date: '2026-12-12',
     title: { en: 'Mobile support & new menu', pt: 'Suporte mobile e novo menu' },
@@ -2726,6 +2922,16 @@ addEventListener('keydown', e => {
       if (debugBloodForce) debugBloodForce.textContent = 'ARMED';
     }
     if (e.key.toLowerCase() === 'v') { sendDebugAction('trigger-blood-hour'); }
+    if (e.key.toLowerCase() === 'n') {
+      sendDebugAction('arm-vision-hour');
+      if (debugVisionForce) debugVisionForce.textContent = 'ARMED';
+    }
+    if (e.key.toLowerCase() === 'm') { sendDebugAction('trigger-vision-hour'); }
+    if (e.key.toLowerCase() === 'x') {
+      sendDebugAction('arm-happy-hour');
+      if (debugHappyForce) debugHappyForce.textContent = 'ARMED';
+    }
+    if (e.key.toLowerCase() === 'c') { sendDebugAction('trigger-happy-hour'); }
   }
 });
 
@@ -2935,6 +3141,26 @@ function applyDayNightLighting() {
     if (scene.background) scene.background.lerp(redTarget, b);
     scene.fog.density = Math.min(0.13, scene.fog.density + 0.07 * b);
   }
+  if (visionHourBlend > 0.001) {
+    const v = visionHourBlend;
+    ambient.intensity *= (1 - 0.42 * v);
+    hemiLight.intensity *= (1 - 0.55 * v);
+    sunLight.intensity *= (1 - v);
+    _visionColor.setRGB(0.02 + 0.03 * Math.sin(pulseTime * 1.7), 0.16, 0.06);
+    scene.fog.color.lerp(_visionColor, 0.85 * v);
+    if (scene.background) scene.background.lerp(_visionColor, 0.85 * v);
+    scene.fog.density = Math.min(0.14, scene.fog.density + 0.08 * v);
+  }
+  if (happyHourBlend > 0.001) {
+    const h = happyHourBlend;
+    ambient.intensity *= (1 + 0.8 * h);
+    hemiLight.intensity *= (1 + 0.6 * h);
+    sunLight.intensity *= (1 + 0.5 * h);
+    _happyColor.setHSL((pulseTime * 0.12) % 1, 0.85, 0.32);
+    scene.fog.color.lerp(_happyColor, 0.45 * h);
+    if (scene.background) scene.background.lerp(_happyColor, 0.55 * h);
+    scene.fog.density = Math.max(0.02, scene.fog.density - 0.03 * h);
+  }
 }
 
 function formatTime(s) {
@@ -2944,7 +3170,8 @@ function formatTime(s) {
 
 function updatePhaseHud() {
   if (bloodHourTransform) return;
-  if (bloodHourActive) { phaseHud.style.display = 'none'; return; }
+  if (visionHourTransform) return;
+  if (bloodHourActive || visionHourActive || happyHourActive) { phaseHud.style.display = 'none'; return; }
   const phaseDuration = isDay ? DAY_DURATION : NIGHT_DURATION;
   const remaining = Math.max(0, phaseDuration - serverPhaseTime);
   phaseName.textContent = isDay ? `${t('day')} ${nightNumber + 1}` : `${t('night')} ${nightNumber}`;
@@ -2988,6 +3215,16 @@ function animate() {
   const rampTime = blendTarget > bloodHourBlend ? BLOOD_HOUR_FADE_IN_TIME : BLOOD_HOUR_FADE_OUT_TIME;
   bloodHourBlend += (blendTarget - bloodHourBlend) * Math.min(1, delta / rampTime);
   if (Math.abs(bloodHourBlend - blendTarget) < 0.005) bloodHourBlend = blendTarget;
+
+  const visionBlendTarget = (visionHourTransform || visionHourActive) ? 1 : 0;
+  const visionRamp = visionBlendTarget > visionHourBlend ? VISION_HOUR_FADE_IN_TIME : VISION_HOUR_FADE_OUT_TIME;
+  visionHourBlend += (visionBlendTarget - visionHourBlend) * Math.min(1, delta / visionRamp);
+  if (Math.abs(visionHourBlend - visionBlendTarget) < 0.005) visionHourBlend = visionBlendTarget;
+
+  const happyBlendTarget = happyHourActive ? 1 : 0;
+  const happyRamp = happyBlendTarget > happyHourBlend ? HAPPY_HOUR_FADE_IN_TIME : HAPPY_HOUR_FADE_OUT_TIME;
+  happyHourBlend += (happyBlendTarget - happyHourBlend) * Math.min(1, delta / happyRamp);
+  if (Math.abs(happyHourBlend - happyBlendTarget) < 0.005) happyHourBlend = happyBlendTarget;
 
   // Day/night fade blend
   const dnTarget = isDay ? 1.0 : 0.0;
@@ -3104,6 +3341,11 @@ function animate() {
     monster.rotation.y += rDiff * Math.min(1, delta * 12);
     monster.visible = true;
 
+    if (monsterTeleportFlash > 0) {
+      monsterTeleportFlash -= delta;
+      monster.visible = Math.floor(monsterTeleportFlash * 24) % 2 === 0;
+    }
+
     if (gameState.monster.state === 'BLOOD_TRANSFORM' && bloodHourTextShown) {
       const a = actions[CLIP.retreat];
       if (a && a.paused) { a.paused = false; a.time = 0; }
@@ -3116,7 +3358,9 @@ function animate() {
     hudState.textContent = gameState.monster.state;
     const isEnraged = gameState.monster.state === 'ENRAGED' || gameState.monster.state === 'ENRAGED_TRANSFORM';
     const isBlood = gameState.monster.state === 'BLOOD_HOUR' || gameState.monster.state === 'BLOOD_TRANSFORM';
-    hudState.className = isBlood ? 'state blood' : (isEnraged ? 'state enraged' : 'state');
+    const isVision = gameState.monster.state === 'VISION_HOUR' || gameState.monster.state === 'VISION_TRANSFORM';
+    const isHappy = gameState.monster.state === 'HAPPY_HOUR';
+    hudState.className = isBlood ? 'state blood' : (isVision ? 'state vision' : (isHappy ? 'state happy' : (isEnraged ? 'state enraged' : 'state')));
     let danger = 0;
     if (gameState.monster.state === 'HUNT') danger = Math.max(0, 1 - d / 32);
     else if (gameState.monster.state === 'SCREECH') danger = 0.55;

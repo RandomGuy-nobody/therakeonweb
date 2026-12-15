@@ -53,6 +53,18 @@ const BLOOD_HOUR_RUN_TIME = 2.0;
 const BLOOD_HOUR_STOP_TIME = 1.0;
 const BLOOD_HOUR_NO_PAUSE_RANGE = 45.0;
 
+const VISION_HOUR_CHANCE = 0.15;
+const VISION_HOUR_COOLDOWN_NIGHTS = 4;
+const VISION_HOUR_TRANSFORM_TIME = 25.0;
+const VISION_HOUR_WARN_AT = 23.0;
+const VISION_HOUR_DURATION = 60.0;
+const VISION_HOUR_SPEED_MULT = 1.9;
+const VISION_HOUR_TELEPORT_INTERVAL = 3.5;
+const VISION_HOUR_TELEPORT_MIN = 10.0;
+const VISION_HOUR_TELEPORT_MAX = 22.0;
+
+const HAPPY_HOUR_DURATION = 90.0;
+
 const HURT_STUN_TIME = 0.4;
 const ATTACK_TAIL_TIME = 0.15;
 const ATTACK_COOLDOWN = 0.9;
@@ -236,6 +248,17 @@ missSlowTimer: 0,
   lastBloodHourNight: -Infinity,
   runTimer: 0,
   pauseTimer: 0,
+
+  visionHourArmed: false,
+  visionHourActive: false,
+  visionHourT: 0,
+  visionHourTransformT: 0,
+  visionHourWarned: false,
+  lastVisionHourNight: -Infinity,
+  visionTeleportTimer: 0,
+
+  happyHourArmed: false,
+  happyHourActive: false,
 
   prevState: 'IDLE'
 };
@@ -455,6 +478,19 @@ function setMonsterState(s, keepEnrageTimer) {
       monster.runTimer = 0;
       monster.pauseTimer = 0;
       break;
+    case 'VISION_TRANSFORM':
+      monster.stateDuration = VISION_HOUR_TRANSFORM_TIME;
+      monster.visionHourWarned = false;
+      monster.visionHourTransformT = 0;
+      break;
+    case 'VISION_HOUR':
+      monster.stateDuration = VISION_HOUR_DURATION;
+      monster.visionHourT = 0;
+      monster.visionTeleportTimer = 0.2;
+      break;
+    case 'HAPPY_HOUR':
+      monster.stateDuration = HAPPY_HOUR_DURATION;
+      break;
     default:
       monster.stateDuration = 1.0;
       break;
@@ -482,6 +518,13 @@ function spawnRake() {
   monster.bloodHourTransformT = 0;
   monster.bloodHourWarned = false;
 
+  monster.visionHourActive = false;
+  monster.visionHourT = 0;
+  monster.visionHourTransformT = 0;
+  monster.visionHourWarned = false;
+  monster.visionTeleportTimer = 0;
+  monster.happyHourActive = false;
+
   monster.attackCooldown = 0;
   monster.attackTimer = 0;
   monster.outOfRangeTimer = 0;
@@ -496,11 +539,15 @@ function spawnRake() {
 }
 
 function startBloodHour() {
+  if (monster.visionHourActive) io.emit('vision-hour-end');
+  if (monster.happyHourActive) io.emit('happy-hour-end');
   monster.bloodHourActive = true;
   monster.bloodHourArmed = false;
   monster.lastBloodHourNight = game.phase.nightNumber;
   monster.bloodHourT = 0;
   monster.bloodHourTransformT = 0;
+  monster.visionHourActive = false;
+  monster.happyHourActive = false;
   monster.enraged = false;
   monster.enragedTransformDone = false;
   monster.shield = 0;
@@ -512,6 +559,69 @@ function startBloodHour() {
   monster.visible = true;
   setMonsterState('BLOOD_TRANSFORM');
   io.emit('blood-hour-trigger');
+}
+
+function startVisionHour() {
+  if (monster.bloodHourActive) io.emit('blood-hour-end');
+  if (monster.happyHourActive) io.emit('happy-hour-end');
+  monster.visionHourActive = true;
+  monster.visionHourArmed = false;
+  monster.lastVisionHourNight = game.phase.nightNumber;
+  monster.visionHourT = 0;
+  monster.visionHourTransformT = 0;
+  monster.bloodHourActive = false;
+  monster.happyHourActive = false;
+  monster.enraged = false;
+  monster.enragedTransformDone = false;
+  monster.shield = 0;
+  monster.shieldMax = 0;
+  monster.shieldHitCounter = 0;
+  monster.hp = RAKE_MAX_HP;
+  game.rakeDefeated = false;
+  monster.active = true;
+  monster.visible = true;
+  setMonsterState('VISION_TRANSFORM');
+  io.emit('vision-hour-trigger');
+}
+
+function startHappyHour() {
+  if (monster.bloodHourActive) io.emit('blood-hour-end');
+  if (monster.visionHourActive) io.emit('vision-hour-end');
+  monster.happyHourArmed = false;
+  monster.happyHourActive = true;
+  monster.bloodHourActive = false;
+  monster.visionHourActive = false;
+  monster.enraged = false;
+  monster.enragedTransformDone = false;
+  monster.shield = 0;
+  monster.shieldMax = 0;
+  monster.shieldHitCounter = 0;
+  monster.attackCooldown = 0;
+  monster.active = true;
+  monster.visible = true;
+  game.rakeDefeated = false;
+  pickWanderTarget();
+  setMonsterState('HAPPY_HOUR');
+  io.emit('happy-hour-trigger');
+}
+
+function teleportRakeNearPlayers() {
+  const ids = Object.keys(players).filter(id => !players[id].dead);
+  let bx, bz, anchor = null;
+  if (ids.length > 0) {
+    anchor = players[ids[Math.floor(Math.random() * ids.length)]];
+    const a = Math.random() * Math.PI * 2;
+    const d = VISION_HOUR_TELEPORT_MIN + Math.random() * (VISION_HOUR_TELEPORT_MAX - VISION_HOUR_TELEPORT_MIN);
+    bx = anchor.x + Math.cos(a) * d;
+    bz = anchor.z + Math.sin(a) * d;
+  } else {
+    bx = (Math.random() * 2 - 1) * (MAP_HALF - 6);
+    bz = (Math.random() * 2 - 1) * (MAP_HALF - 6);
+  }
+  monster.x = Math.max(-MAP_HALF + 4, Math.min(MAP_HALF - 4, bx));
+  monster.z = Math.max(-MAP_HALF + 4, Math.min(MAP_HALF - 4, bz));
+  if (anchor) monster.ry = Math.atan2(anchor.x - monster.x, anchor.z - monster.z);
+  io.emit('rake-teleport', { x: monster.x, z: monster.z });
 }
 
 function defeatRake() {
@@ -550,10 +660,39 @@ function endBloodHourImmediate() {
   emitShop();
 }
 
+function endVisionHourImmediate() {
+  io.emit('vision-hour-end');
+  monster.visionHourActive = false;
+  monster.visionHourT = 0;
+  monster.enraged = false;
+  monster.enragedTransformDone = false;
+
+  // Same payoff as Blood Hour: surviving it brings the dawn.
+  game.phase.isDay = true;
+  game.phase.phaseTime = 0;
+  game.points += POINTS_PER_NIGHT;
+  io.emit('phase-changed', { isDay: true, nightNumber: game.phase.nightNumber });
+  game.rakeDefeated = true;
+  setMonsterState('RETREAT_SCREAM');
+  emitShop();
+}
+
+function endHappyHour() {
+  io.emit('happy-hour-end');
+  monster.happyHourActive = false;
+  monster.enraged = false;
+  monster.enragedTransformDone = false;
+  monster.attackCooldown = ATTACK_COOLDOWN;
+  pickWanderTarget();
+  setMonsterState('IDLE');
+}
+
 function damageMonster(amount) {
   if (!monster.active) return;
   if (game.rakeDefeated) return;
   if (monster.state === 'BLOOD_TRANSFORM' || monster.state === 'BLOOD_HOUR') return;
+  if (monster.state === 'VISION_TRANSFORM' || monster.state === 'VISION_HOUR') return;
+  if (monster.state === 'HAPPY_HOUR') return;
   if (monster.state === 'DESPAWNED') return;
 
   if (monster.state === 'ENRAGED_TRANSFORM') {
@@ -586,15 +725,33 @@ function damageMonster(amount) {
   io.emit('rake-hurt');
 
   if (monster.hp <= RAKE_DEFEAT_HP) {
-    const forced = monster.bloodHourArmed;
+    // Admin-armed Happy Hour takes priority over everything else.
+    if (monster.happyHourArmed) {
+      console.log('[defeat] admin Happy Hour armed → HAPPY HOUR');
+      startHappyHour();
+      return;
+    }
+
+    const forcedBlood = monster.bloodHourArmed;
     const nightsSince = game.phase.nightNumber - monster.lastBloodHourNight;
-    const onCooldown = nightsSince < BLOOD_HOUR_COOLDOWN_NIGHTS;
-    const roll = Math.random();
+    const onBloodCooldown = nightsSince < BLOOD_HOUR_COOLDOWN_NIGHTS;
+    const bloodRoll = Math.random();
     monster.bloodHourArmed = false;
-    const triggers = forced || (!onCooldown && roll < BLOOD_HOUR_CHANCE);
-    console.log(`[defeat] hp=${monster.hp} armed=${forced} nightsSince=${nightsSince} cooldown=${onCooldown} roll=${roll.toFixed(3)} / ${BLOOD_HOUR_CHANCE} → ${triggers ? 'BLOOD HOUR' : 'normal defeat'}`);
-    if (triggers) {
+    const triggersBlood = forcedBlood || (!onBloodCooldown && bloodRoll < BLOOD_HOUR_CHANCE);
+
+    const forcedVision = monster.visionHourArmed;
+    const visionNightsSince = game.phase.nightNumber - monster.lastVisionHourNight;
+    const onVisionCooldown = visionNightsSince < VISION_HOUR_COOLDOWN_NIGHTS;
+    const visionRoll = Math.random();
+    monster.visionHourArmed = false;
+    const triggersVision = !triggersBlood && (forcedVision || (!onVisionCooldown && visionRoll < VISION_HOUR_CHANCE));
+
+    console.log(`[defeat] hp=${monster.hp} blood(armed=${forcedBlood} since=${nightsSince} cd=${onBloodCooldown} roll=${bloodRoll.toFixed(3)}) vision(armed=${forcedVision} since=${visionNightsSince} cd=${onVisionCooldown} roll=${visionRoll.toFixed(3)}) → ${triggersBlood ? 'BLOOD HOUR' : triggersVision ? 'VISION HOUR' : 'normal defeat'}`);
+
+    if (triggersBlood) {
       startBloodHour();
+    } else if (triggersVision) {
+      startVisionHour();
     } else {
       defeatRake();
     }
@@ -910,6 +1067,82 @@ if (monster.missSlowTimer > 0) monster.missSlowTimer -= dt;
       break;
     }
 
+    case 'VISION_TRANSFORM': {
+      monster.visionHourTransformT = monster.stateDuration - monster.stateTimer;
+
+      if (target) rotateToward(target.x, target.z, dt, 0.6);
+
+      if (!monster.visionHourWarned && monster.stateTimer >= VISION_HOUR_WARN_AT) {
+        monster.visionHourWarned = true;
+      }
+
+      if (monster.stateTimer >= monster.stateDuration) {
+        setMonsterState('VISION_HOUR');
+        io.emit('vision-hour-begin');
+      }
+      break;
+    }
+
+    case 'VISION_HOUR': {
+      monster.visionHourT = monster.stateDuration - monster.stateTimer;
+
+      if (monster.stateTimer >= monster.stateDuration) {
+        endVisionHourImmediate();
+        break;
+      }
+
+      // Teleport around the players. This is what makes Vision Hour feel
+      // wrong: he keeps vanishing and reappearing somewhere new.
+      monster.visionTeleportTimer -= dt;
+      if (monster.visionTeleportTimer <= 0) {
+        monster.visionTeleportTimer = VISION_HOUR_TELEPORT_INTERVAL;
+        teleportRakeNearPlayers();
+      }
+
+      const vhSpeed = MONSTER.huntSpeed * VISION_HOUR_SPEED_MULT;
+      const sightRange = MONSTER.sightRange * 1.6;
+      const canSee = target && dist < sightRange;
+
+      if (canSee) {
+        rotateToward(target.x, target.z, dt, 9.0);
+        if (dist < MONSTER.killRange) {
+          damagePlayer(target, PLAYER_MAX_HP);
+          monster.attackCooldown = ATTACK_COOLDOWN;
+        } else {
+          moveToward(target.x, target.z, vhSpeed, dt);
+          emitRakeStep(vhSpeed, dt);
+        }
+        monster.wanderTarget.x = target.x;
+        monster.wanderTarget.z = target.z;
+        monster.outOfRangeTimer = 0;
+      } else {
+        monster.outOfRangeTimer += dt;
+        const arrived = moveToward(monster.wanderTarget.x, monster.wanderTarget.z, vhSpeed * 0.8, dt);
+        emitRakeStep(vhSpeed * 0.8, dt);
+        if (arrived || monster.outOfRangeTimer > 2.5) {
+          const a = Math.random() * Math.PI * 2;
+          const d = 6 + Math.random() * 18;
+          monster.wanderTarget.x = Math.max(-MAP_HALF + 4, Math.min(MAP_HALF - 4, monster.x + Math.cos(a) * d));
+          monster.wanderTarget.z = Math.max(-MAP_HALF + 4, Math.min(MAP_HALF - 4, monster.z + Math.sin(a) * d));
+          monster.outOfRangeTimer = 0;
+        }
+      }
+      break;
+    }
+
+    case 'HAPPY_HOUR': {
+      // Admin-only party hour: the rake wanders around harmlessly.
+      if (monster.stateTimer >= monster.stateDuration) {
+        endHappyHour();
+        break;
+      }
+      if (target) rotateToward(target.x, target.z, dt, 1.0);
+      const arrived = moveToward(monster.wanderTarget.x, monster.wanderTarget.z, MONSTER.wanderSpeed, dt);
+      emitRakeStep(MONSTER.wanderSpeed, dt);
+      if (arrived) pickWanderTarget();
+      break;
+    }
+
     default: {
       setMonsterState('IDLE');
       break;
@@ -946,7 +1179,12 @@ function updatePhase(dt) {
       if (monster.active && monster.state !== 'DESPAWNED') {
         game.rakeDefeated = true;
         monster.enraged = false;
+        if (monster.bloodHourActive) io.emit('blood-hour-end');
+        if (monster.visionHourActive) io.emit('vision-hour-end');
+        if (monster.happyHourActive) io.emit('happy-hour-end');
         monster.bloodHourActive = false;
+        monster.visionHourActive = false;
+        monster.happyHourActive = false;
         setMonsterState('RETREAT_SCREAM');
       }
       emitShop();
@@ -978,6 +1216,9 @@ function buildStatePayload() {
       shieldHitCounter: monster.shieldHitCounter,
       bloodHourTransformT: monster.bloodHourTransformT,
       bloodHourT: monster.bloodHourT,
+      visionHourTransformT: monster.visionHourTransformT,
+      visionHourT: monster.visionHourT,
+      happyHourActive: monster.happyHourActive,
       enraged: monster.enraged,
       enragedTransformDone: monster.enragedTransformDone
     },
@@ -1233,6 +1474,34 @@ io.on('connection', (socket) => {
 
       case 'arm-blood-hour': {
         monster.bloodHourArmed = true;
+        break;
+      }
+
+      case 'trigger-vision-hour': {
+        if (!monster.active) {
+          monster.active = true;
+          monster.visible = true;
+        }
+        startVisionHour();
+        break;
+      }
+
+      case 'arm-vision-hour': {
+        monster.visionHourArmed = true;
+        break;
+      }
+
+      case 'trigger-happy-hour': {
+        if (!monster.active) {
+          monster.active = true;
+          monster.visible = true;
+        }
+        startHappyHour();
+        break;
+      }
+
+      case 'arm-happy-hour': {
+        monster.happyHourArmed = true;
         break;
       }
 
